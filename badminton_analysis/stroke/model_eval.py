@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from ..models import store
+from ..storage import state
 from . import owner_labels
 from . import stroke_classifier as sc
 from .hit_signals import load_signals
@@ -428,9 +429,11 @@ def status(labels_dir, results_dir, weights_dir):
 def train_args(project_root, labels_dir, results_dir, out):
     """Arguments for ``scripts/train_stroke_classifier.py`` (Review Focus 4)."""
     args = ["--stroke-labels", str(labels_dir), "--results-dir", str(results_dir), "--out", str(out)]
-    dataset = Path(project_root) / "data" / "hit_dataset"
+    data_dir = state.data_dir() if state.is_configured() else Path(project_root) / "data"
+    dataset = data_dir / "hit_dataset"
     if dataset.is_dir():
-        return ["--dataset", str(dataset), "--val-match", SINDHU_VAL] + args
+        return ["--dataset", str(dataset), "--val-match", SINDHU_VAL,
+                "--shuttleset-data", str(data_dir / "shuttleset")] + args
     docs = [(stem, _trainable(doc)) for stem, doc in _label_docs(labels_dir, "train")]
     docs = [d for d in docs if d[1] > 0]
     if docs:
