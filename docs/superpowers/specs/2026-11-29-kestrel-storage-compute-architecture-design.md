@@ -164,12 +164,15 @@ These gate revenue, not building.
 
 ### Step 0 - today's data onto the QNAP (ops, no product code)
 
-- QNAP: an iSCSI LUN `kestrel-lake` (about 500 GB, thin) mounted on the GPU PC as NTFS at
-  `D:\kestrel-lake`; an encrypted volume `kestrel-backup` with a snapshot schedule.
+- QNAP: an iSCSI LUN `kestrel-lake` (about 500 GB, thin) mounted on the GPU PC as an NTFS drive
+  `K:` with the lake root at `K:\kestrel` (a drive letter, not a folder mount point, because Docker
+  Desktop bind mounts are reliable on drive letters); an encrypted volume `kestrel-backup` with a
+  snapshot schedule.
 - `videos/`, `outputs/`, `data/` move to the lake. The checkout keeps them as directory junctions,
   so the 332 absolute paths keep working for native runs.
-- Docker: `.env` sets `GB_STATE_DIR=D:\kestrel-lake` for the `kestrel` container (do not rely on
-  Docker Desktop following junctions). `weights/` stays in the checkout.
+- Docker: `.env` sets `GB_STATE_DIR=K:/kestrel` for the `kestrel` container (do not rely on
+  Docker Desktop following junctions) and `GB_WEIGHTS_DIR` to the checkout's `weights/`, a new
+  Compose variable defaulting to `${GB_STATE_DIR}/weights`, so `weights/` stays in one place.
 - Copy with `robocopy` (multi-threaded), verify counts, sizes and a hash sample; the SSD copy is
   renamed, not deleted, and is removed only on the owner's word. Rollback restores it.
 - Runbook: `docs/runbooks/nas-storage.md`; script: `scripts/nas_move_state.ps1` (dry run by default).
