@@ -52,14 +52,14 @@ The iSCSI service was started in section 1, step 2.
 
 ```powershell
 New-IscsiTargetPortal -TargetPortalAddress 10.5.5.200
-Get-IscsiTarget            # note the NodeAddress ending in :kestrel
+Get-IscsiTarget            # QNAP names it iqn.2004-04.com.qnap:<model>:iscsi.<target>.<id>
 ```
 
 Connect (persistent, so it comes back after a reboot). Type the CHAP secret yourself; Windows
 needs it to be 12-16 characters, and it is read without echoing:
 
 ```powershell
-$iqn = (Get-IscsiTarget | Where-Object NodeAddress -like '*kestrel*').NodeAddress
+$iqn = '<NodeAddress from Get-IscsiTarget>'   # e.g. iqn.2004-04.com.qnap:ts-873a:iscsi.target-0.f59127
 $sec = Read-Host 'CHAP secret' -AsSecureString
 Connect-IscsiTarget -NodeAddress $iqn -IsPersistent $true -AuthenticationType ONEWAYCHAP -ChapUsername '<chap user>' -ChapSecret ([Net.NetworkCredential]::new('', $sec).Password)
 ```
