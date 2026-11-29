@@ -31,11 +31,16 @@ the SSD for long training runs.
      password manager).
    - LUN: name `kestrel-lake`, **block-based, thin provisioning**, about **500 GB**, on your main pool.
 2. **iSCSI ACL** (same page, "iSCSI ACL" / "Default Policy"): set the default policy to *Deny*, then
-   add a policy allowing **only this PC's initiator IQN** read/write. Get the IQN on the PC with:
+   add a policy allowing **only this PC's initiator IQN** read/write. Get the IQN on the PC (as
+   Administrator; the iSCSI service must be running, or the last command prints nothing):
 
    ```powershell
-   (Get-InitiatorPort).NodeAddress
+   Set-Service MSiSCSI -StartupType Automatic
+   Start-Service MSiSCSI
+   (Get-InitiatorPort | Where-Object ConnectionType -eq 'iSCSI').NodeAddress
    ```
+
+   It looks like `iqn.1991-05.com.microsoft:<computer name>`.
 
 3. Snapshots: schedule snapshots on the LUN (for example daily, keep 14).
 4. Backup volume: create an **encrypted** volume or shared folder `kestrel-backup` with a snapshot
@@ -43,9 +48,9 @@ the SSD for long training runs.
 
 ## 2. Windows side (PowerShell as Administrator)
 
+The iSCSI service was started in section 1, step 2.
+
 ```powershell
-Set-Service MSiSCSI -StartupType Automatic
-Start-Service MSiSCSI
 New-IscsiTargetPortal -TargetPortalAddress 10.5.5.200
 Get-IscsiTarget            # note the NodeAddress ending in :kestrel
 ```
