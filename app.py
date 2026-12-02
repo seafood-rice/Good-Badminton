@@ -1434,6 +1434,20 @@ def _ensure_thumbnail(video_path, stem):
     return None
 
 
+VIDEO_EXTS = ('.mp4', '.mov', '.avi', '.mkv', '.webm')
+
+
+def _video_files():
+    """Video files in VIDEOS, grouped by extension in VIDEO_EXTS order, then by name.
+
+    The extension match ignores case. Path.glob('*.mov') is case-sensitive on Linux, so in the
+    container a phone's IMG_1234.MOV was never listed."""
+    if not VIDEOS.is_dir():
+        return []
+    files = [p for p in VIDEOS.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS]
+    return sorted(files, key=lambda p: (VIDEO_EXTS.index(p.suffix.lower()), p))
+
+
 @app.route('/api/videos')
 def api_videos():
     """列出所有视频和对应的分析结果"""
@@ -1441,42 +1455,41 @@ def api_videos():
     videos = []
     with _TAGS_LOCK:
         tag_data = libtags.load(TAGS_PATH)
-    for ext in ('*.mp4', '*.mov', '*.avi', '*.mkv', '*.webm'):
-        for p in sorted(VIDEOS.glob(ext)):
-            name = p.stem
-            out_dir = OUTPUTS / name
-            has_match = (out_dir / 'detections.jsonl').exists()
-            has_posture = (out_dir / 'posture' / 'drill_summary.json').exists()
-            has_annotations = (out_dir / 'court_annotations.txt').exists()
-            thumb_path = out_dir / 'thumb.jpg'
-            if not thumb_path.exists():
-                _ensure_thumbnail(p, name)
-            if has_match or has_posture:
-                status = 'analyzed'
-            elif has_annotations:
-                status = 'court_set'
-            else:
-                status = 'new'
-            videos.append({
-                'name': name,
-                'filename': p.name,
-                'size_mb': round(p.stat().st_size / 1024 / 1024, 1),
-                'has_result': has_match,
-                'has_annotations': has_annotations,
-                'has_match': has_match,
-                'has_posture': has_posture,
-                'status': status,
-                'date': datetime.date.fromtimestamp(p.stat().st_mtime).isoformat(),
-                'duration_sec': _video_duration_sec(p),
-                # Percent-encode the stem: a raw space makes this URL malformed, and
-                # kestrel.js renders it inside an unquoted CSS url(), whose grammar
-                # forbids spaces -- the parser drops the whole declaration and no
-                # thumbnail appears. Flask decodes %20 back to a space when routing.
-                'thumb': (f'/api/output/{quote(name, safe="")}/thumb.jpg'
-                          if thumb_path.exists() else None),
-                'output_dir': str(out_dir) if has_match else None,
-                'tags': libtags.tags_for(tag_data, name),
-            })
+    for p in _video_files():
+        name = p.stem
+        out_dir = OUTPUTS / name
+        has_match = (out_dir / 'detections.jsonl').exists()
+        has_posture = (out_dir / 'posture' / 'drill_summary.json').exists()
+        has_annotations = (out_dir / 'court_annotations.txt').exists()
+        thumb_path = out_dir / 'thumb.jpg'
+        if not thumb_path.exists():
+            _ensure_thumbnail(p, name)
+        if has_match or has_posture:
+            status = 'analyzed'
+        elif has_annotations:
+            status = 'court_set'
+        else:
+            status = 'new'
+        videos.append({
+            'name': name,
+            'filename': p.name,
+            'size_mb': round(p.stat().st_size / 1024 / 1024, 1),
+            'has_result': has_match,
+            'has_annotations': has_annotations,
+            'has_match': has_match,
+            'has_posture': has_posture,
+            'status': status,
+            'date': datetime.date.fromtimestamp(p.stat().st_mtime).isoformat(),
+            'duration_sec': _video_duration_sec(p),
+            # Percent-encode the stem: a raw space makes this URL malformed, and
+            # kestrel.js renders it inside an unquoted CSS url(), whose grammar
+            # forbids spaces -- the parser drops the whole declaration and no
+            # thumbnail appears. Flask decodes %20 back to a space when routing.
+            'thumb': (f'/api/output/{quote(name, safe="")}/thumb.jpg'
+                      if thumb_path.exists() else None),
+            'output_dir': str(out_dir) if has_match else None,
+            'tags': libtags.tags_for(tag_data, name),
+        })
     return jsonify(videos)
 
 
@@ -1595,37 +1608,36 @@ def api_stats():
     count = analyzed = rallies = 0
     reliable_runs = suppressed_runs = 0
     score_sum = score_n = 0.0
-    for ext in ('*.mp4', '*.mov', '*.avi', '*.mkv', '*.webm'):
-        for p in VIDEOS.glob(ext):
-            count += 1
-            out = OUTPUTS / p.stem
-            has_match = (out / 'detections.jsonl').exists()
-            has_posture = (out / 'posture' / 'drill_summary.json').exists()
-            if has_match or has_posture:
-                analyzed += 1
-            # Only reliable runs add to the total: a swing-derived or degraded
-            # segmentation is not a rally count (see _rally_summary).
-            rs = _rally_summary(out)
-            if rs['suppressed']:
-                suppressed_runs += 1
-            elif not rs['failed']:
-                # A failed (error) run has no count to add and is not a reliable
-                # run: a library of only such runs shows a dash, not "0".
-                rallies += rs['count']
-                if os.path.exists(out / 'rally_segments.json'):
-                    reliable_runs += 1
-            tf = out / 'technique_summary.json'
-            if tf.exists():
-                try:
-                    with open(tf, encoding='utf-8') as f:
-                        by_type = json.load(f).get('by_type', {})
-                    vals = [v['avg_score'] for v in by_type.values()
-                            if isinstance(v, dict) and v.get('avg_score') is not None]
-                    if vals:
-                        score_sum += sum(vals) / len(vals)
-                        score_n += 1
-                except Exception:
-                    pass
+    for p in _video_files():
+        count += 1
+        out = OUTPUTS / p.stem
+        has_match = (out / 'detections.jsonl').exists()
+        has_posture = (out / 'posture' / 'drill_summary.json').exists()
+        if has_match or has_posture:
+            analyzed += 1
+        # Only reliable runs add to the total: a swing-derived or degraded
+        # segmentation is not a rally count (see _rally_summary).
+        rs = _rally_summary(out)
+        if rs['suppressed']:
+            suppressed_runs += 1
+        elif not rs['failed']:
+            # A failed (error) run has no count to add and is not a reliable
+            # run: a library of only such runs shows a dash, not "0".
+            rallies += rs['count']
+            if os.path.exists(out / 'rally_segments.json'):
+                reliable_runs += 1
+        tf = out / 'technique_summary.json'
+        if tf.exists():
+            try:
+                with open(tf, encoding='utf-8') as f:
+                    by_type = json.load(f).get('by_type', {})
+                vals = [v['avg_score'] for v in by_type.values()
+                        if isinstance(v, dict) and v.get('avg_score') is not None]
+                if vals:
+                    score_sum += sum(vals) / len(vals)
+                    score_n += 1
+            except Exception:
+                pass
     avg = round(score_sum / score_n, 1) if score_n else None
     # A library whose every segmented run is suppressed has no rally count to
     # show; a bare 0 would read as "no rallies were played". null renders as a dash.

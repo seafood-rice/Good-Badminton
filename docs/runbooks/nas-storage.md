@@ -64,6 +64,10 @@ $sec = Read-Host 'CHAP secret' -AsSecureString
 Connect-IscsiTarget -NodeAddress $iqn -IsPersistent $true -AuthenticationType ONEWAYCHAP -ChapUsername '<chap user>' -ChapSecret ([Net.NetworkCredential]::new('', $sec).Password)
 ```
 
+`Target Error` (HRESULT `0xefff0012`) right away means the QNAP refused the login: CHAP left out
+or wrong, or the ACL does not allow this IQN. Check the target's CHAP setting (select the target,
+Action > Modify) and its iSCSI ACL policy, then connect again.
+
 Initialise, format and mount as `K:`. The block below only accepts exactly one new (RAW) iSCSI
 disk, so it cannot pick a disk that already holds data:
 
@@ -137,14 +141,29 @@ GB_STATE_DIR=K:/kestrel
 GB_WEIGHTS_DIR=D:/Dev/Claude/Projects/good-badminton/Good-badminton/weights
 ```
 
-Docker Desktop is pointed at `K:` directly rather than through the junctions. Then:
+Docker Desktop is pointed at `K:` directly rather than through the junctions. Create `.env`
+before you recreate the container: without it compose mounts the junctions, which Docker
+Desktop cannot follow (`error while creating mount source path ... file exists`).
+
+Docker Desktop only sees drives that existed when it started. If `K:` was mounted after Docker
+Desktop started (always true the first time), restart it once; this also restarts your other
+containers, which come back if their restart policy is `unless-stopped`:
+
+```powershell
+docker desktop restart
+docker run --rm -v K:/kestrel:/lake alpine ls /lake   # must list _migration, data, outputs, videos
+```
+
+If that list lacks `_migration`, Docker is still on an empty placeholder: do not start Kestrel.
+Then:
 
 ```powershell
 docker compose -p kestrel up -d --force-recreate app
 docker inspect kestrel --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'
+docker exec kestrel sh -c 'ls /app/videos | wc -l'   # your video count, never 0
 ```
 
-Expect `K:\kestrel\videos -> /app/videos` (and outputs, data) and the checkout's `weights`.
+Expect `K:/kestrel/videos -> /app/videos` (and outputs, data) and the checkout's `weights`.
 
 ## 6. Check
 

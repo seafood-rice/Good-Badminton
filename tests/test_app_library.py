@@ -186,3 +186,26 @@ def test_stroke_weights_need_the_sidecar(tmp_path):
     assert webapp._stroke_weights(base=tmp_path) is None
     (tmp_path / "stroke-classifier.json").write_text("{}", encoding="utf-8")
     assert webapp._stroke_weights(base=tmp_path) == str(tmp_path / "stroke-classifier.pt")
+
+
+def test_videos_lists_upper_case_extensions_once(client, monkeypatch):
+    """Phones write IMG_1234.MOV; Path.glob('*.mov') missed it on Linux (the container)."""
+    c, videos, outputs = client
+    monkeypatch.setattr(webapp, "_video_duration_sec", lambda p: None)
+    for name in ("a.mp4", "B.MP4", "IMG_1.MOV", "c.mov", "notes.txt"):
+        (videos / name).write_bytes(b"\x00")
+    (videos / "dir.mp4").mkdir()                     # a folder named like a video is not one
+
+    names = [r["filename"] for r in c.get("/api/videos").get_json()]
+    assert sorted(names) == sorted(["a.mp4", "B.MP4", "IMG_1.MOV", "c.mov"])
+    assert c.get("/api/stats").get_json()["videos"] == 4
+
+
+def test_video_files_match_suffix_case_insensitively(tmp_path, monkeypatch):
+    """The helper itself, independent of the platform's glob rules."""
+    monkeypatch.setattr(webapp, "VIDEOS", tmp_path)
+    for name in ("x.MOV", "y.Mp4", "z.webm", "w.mp4.part"):
+        (tmp_path / name).write_bytes(b"\x00")
+    assert [p.name for p in webapp._video_files()] == ["y.Mp4", "x.MOV", "z.webm"]
+    monkeypatch.setattr(webapp, "VIDEOS", tmp_path / "missing")
+    assert webapp._video_files() == []
