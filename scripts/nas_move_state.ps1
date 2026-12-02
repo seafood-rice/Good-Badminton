@@ -63,9 +63,14 @@ $LocalMigDir = Join-Path $Checkout '.nas-move'
 $mode = if ($Execute) { 'EXECUTE' } else { 'DRY RUN' }
 Write-Host "[$mode] checkout=$Checkout lake=$Lake"
 
+# A junction or symlink. Other reparse points are ordinary folders/files for this script: folders
+# moved out of OneDrive keep a cloud-files tag (0x9000x01A) with their data local, and robocopy
+# /XJ copies them.
+function Test-LinkItem($Item) {
+    return ($null -ne $Item) -and ($Item.LinkType -in @('Junction', 'SymbolicLink'))
+}
 function Test-IsLink([string]$Path) {
-    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-    return ($null -ne $item) -and [bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
+    return Test-LinkItem (Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue)
 }
 
 function Get-LinkTarget([string]$Path) {
@@ -206,7 +211,7 @@ foreach ($name in $Names) {
     if ((Test-Path -LiteralPath $dst) -and @(Get-ChildItem -LiteralPath $dst -Force).Count) {
         throw "$dst is not empty; refusing to merge into it. Nothing was changed for $name."
     }
-    $links = @(Get-ChildItem -LiteralPath $src -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue)
+    $links = @(Get-ChildItem -LiteralPath $src -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue | Where-Object { Test-LinkItem $_ })
     if ($links.Count) {
         $msg = "inside ${name}: " + (($links | Select-Object -First 20 | ForEach-Object { $_.FullName }) -join '; ') + " (robocopy /XJ will NOT copy what these point to)"
         if ($Force) { Write-Warning $msg } else { throw "Junction/symlink $msg. Move or remove them, or pass -Force." }
