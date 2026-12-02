@@ -9,6 +9,11 @@ __pycache__/
 # Analysis outputs
 outputs/
 
+# Backups left by scripts/nas_move_state.ps1 (the only SSD copy of the moved state)
+/*.ssd-backup-*/
+/.nas-move/
+/*.rollback-*/
+
 # Auto-extracted templates
 templates/_auto_*.png
 

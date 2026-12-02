@@ -19,6 +19,7 @@ from pathlib import Path
 from ..insights.loaders import load_run, number
 from ..insights.rally import summarise_rally_payload
 from ..library import athletes as libathletes
+from ..storage import state
 from . import decoder as dec
 from . import evidence as ev
 from . import labels as lab
@@ -31,8 +32,8 @@ OUTCOMES_NAME = "rally_outcomes.json"
 ADDED_WINDOW_SEC = 10.0
 ZERO_START_PRIOR = 4.0     # a primary video with a result starts at 0-0 unless a free start fits this much better
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_LABELS_DIR = PROJECT_ROOT / "data" / "rally_labels"
-DEFAULT_ATHLETES = PROJECT_ROOT / "data" / "athletes.json"
+DEFAULT_LABELS_DIR = state.data_dir() / "rally_labels"
+DEFAULT_ATHLETES = state.data_dir() / "athletes.json"
 DEFAULT_DECODER = PROJECT_ROOT / "weights" / "rally-decoder.json"
 
 

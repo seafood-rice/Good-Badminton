@@ -1,10 +1,13 @@
 # Default: NVIDIA GPU. Needs the NVIDIA Container Toolkit on the Docker host.
 # No GPU? Add the CPU override:
 #   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
-# GB_STATE_DIR (default: this folder) is where videos/, outputs/, data/ and weights/ live.
+# GB_STATE_DIR (default: this folder) is where videos/, outputs/ and data/ live (and weights/,
+# unless GB_WEIGHTS_DIR says otherwise).
 # Set it in .env to reuse an existing checkout's folders. GB_PORT changes the host port.
 # GB_MAX_JOBS caps how many analyses run at once (unset: sized from the host's CPU, RAM
 # and GPU count, 2 on one GPU); further jobs wait in a queue.
+# GB_WEIGHTS_DIR (default: $GB_STATE_DIR/weights) keeps weights/ elsewhere, e.g. in the checkout
+# when GB_STATE_DIR points at the NAS (docs/runbooks/nas-storage.md).
 services:
   app:
     # No build: section on purpose. The image is built from main only, never from this
@@ -17,7 +20,7 @@ services:
       - ${GB_STATE_DIR:-.}/videos:/app/videos
       - ${GB_STATE_DIR:-.}/outputs:/app/outputs
       - ${GB_STATE_DIR:-.}/data:/app/data
-      - ${GB_STATE_DIR:-.}/weights:/app/weights
+      - ${GB_WEIGHTS_DIR:-${GB_STATE_DIR:-.}/weights}:/app/weights
       - model-cache:/root/.cache   # RTMPose / ultralytics auto-downloads
     environment:
       - GB_MAX_JOBS=${GB_MAX_JOBS:-}
@@ -42,7 +45,7 @@ services:
     user: root
     working_dir: /weights
     volumes:
-      - ${GB_STATE_DIR:-.}/weights:/weights
+      - ${GB_WEIGHTS_DIR:-${GB_STATE_DIR:-.}/weights}:/weights
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

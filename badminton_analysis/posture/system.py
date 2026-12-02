@@ -4,6 +4,7 @@ import time
 
 import numpy as np
 
+from ..storage import state
 from .rep_segmenter import segment_reps
 from .shuttle_pick import pick_shuttle
 from .writer import write_rep_reports, build_drill_summary
@@ -354,7 +355,7 @@ class PostureAnalysisSystem:
         self._pose_lifter = None
 
         self.video_name = os.path.basename(video_path).rsplit(".", 1)[0]
-        self.save_dir = output_dir or os.path.join("outputs", self.video_name, "posture")
+        self.save_dir = output_dir or state.default_save_dir(self.video_name, "posture")
         os.makedirs(self.save_dir, exist_ok=True)
         self.output_video_path = os.path.join(self.save_dir, "detect_" + self.video_name + ".mp4")
 

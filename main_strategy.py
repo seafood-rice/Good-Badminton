@@ -14,17 +14,17 @@ import sys
 from pathlib import Path
 
 from badminton_analysis.library import athletes as athlete_store
+from badminton_analysis.storage import state as state_roots
 from badminton_analysis.strategy import config as strategy_config
 from badminton_analysis.strategy import report
 
-ROOT = Path(__file__).resolve().parent
 
 
 def _parser():
     ap = argparse.ArgumentParser(description="Write the strategy report of an analysed match.")
     ap.add_argument("result_dir", help="outputs/<stem> directory of the analysed match")
-    ap.add_argument("--athletes", default=str(ROOT / "data" / "athletes.json"))
-    ap.add_argument("--settings", default=str(ROOT / "data" / "settings.json"))
+    ap.add_argument("--athletes", default=str(state_roots.data_dir() / "athletes.json"))
+    ap.add_argument("--settings", default=str(state_roots.data_dir() / "settings.json"))
     ap.add_argument("--focus", choices=("upper", "lower"))
     ap.add_argument("--url")
     ap.add_argument("--model")

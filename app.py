@@ -15,14 +15,20 @@ from badminton_analysis.web import (athletes_routes, insights_routes, job_slots,
                                     stroke_model_routes, strategy_routes)
 from badminton_analysis.strategy import config as strategy_config
 from badminton_analysis.strategy import report as strategy_report
+from badminton_analysis.storage import preflight as state_preflight
+from badminton_analysis.storage import state as state_roots
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-VIDEOS = PROJECT_ROOT / 'videos'
-OUTPUTS = PROJECT_ROOT / 'outputs'
+# videos/, outputs/ and data/ live under GB_STATE_DIR (default: this checkout); see
+# badminton_analysis/storage/state.py and docs/runbooks/nas-storage.md.
+STATE_ROOT = state_roots.state_root()
+VIDEOS = state_roots.videos_dir()
+OUTPUTS = state_roots.outputs_dir()
+DATA = state_roots.data_dir()
 # Library tags live outside outputs/: /api/delete scope "all" removes
 # outputs/<stem> whole, and clearing analysis results must not clear a
 # video's labels. data/ is already gitignored.
-TAGS_PATH = PROJECT_ROOT / 'data' / 'library_tags.json'
+TAGS_PATH = DATA / 'library_tags.json'
 # Flask serves requests on multiple threads; without this lock, two concurrent
 # tag writes race load -> mutate -> save and one can silently clobber the
 # other. One global lock rather than per-video: rename/delete touch the whole
@@ -30,20 +36,26 @@ TAGS_PATH = PROJECT_ROOT / 'data' / 'library_tags.json'
 _TAGS_LOCK = threading.Lock()
 # Athletes, squads and match records: the same reasoning as the tags (outside
 # outputs/, gitignored), and one lock over every read-modify-write.
-ATHLETES_PATH = PROJECT_ROOT / 'data' / 'athletes.json'
+ATHLETES_PATH = DATA / 'athletes.json'
 _ATHLETES_LOCK = threading.Lock()
 # Owner rally labels (data/rally_labels/<stem>.json): outside outputs/ so a
 # re-analysis keeps them; every read-modify-write holds _RALLY_LABELS_LOCK.
-RALLY_LABELS_DIR = PROJECT_ROOT / 'data' / 'rally_labels'
+RALLY_LABELS_DIR = DATA / 'rally_labels'
 _RALLY_LABELS_LOCK = threading.Lock()
 # Owner stroke labels (data/stroke_labels/<stem>.json): the same reasoning and locking.
-STROKE_LABELS_DIR = PROJECT_ROOT / 'data' / 'stroke_labels'
+STROKE_LABELS_DIR = DATA / 'stroke_labels'
 _STROKE_LABELS_LOCK = threading.Lock()
 TEMPLATES = PROJECT_ROOT / 'templates'
 WEIGHTS = PROJECT_ROOT / 'weights'
 
-VIDEOS.mkdir(exist_ok=True)
-OUTPUTS.mkdir(exist_ok=True)
+# Best effort only: a dangling junction or an unmounted GB_STATE_DIR must not crash the
+# import (tests import app); `python app.py` runs the real check in __main__.
+for _state_dir in (VIDEOS, OUTPUTS):
+    if not os.path.lexists(_state_dir):
+        try:
+            _state_dir.mkdir()
+        except OSError:
+            pass
 TEMPLATES.mkdir(exist_ok=True)
 
 app = Flask(__name__)
@@ -2695,6 +2707,8 @@ if __name__ == '__main__':
     p.add_argument('--port', type=int, default=5050)
     p.add_argument('--host', default='0.0.0.0')
     args = p.parse_args()
+    state_preflight.ensure_or_exit(roots={'videos': VIDEOS, 'outputs': OUTPUTS, 'data': DATA},
+                                   root=STATE_ROOT)
     _recover_resegment_at_startup()
     try:   # one-time: filled rows of the DJI stroke-label sheet become owner labels
         with _STROKE_LABELS_LOCK:

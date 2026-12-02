@@ -923,7 +923,11 @@ if __name__ == "__main__":
         root.withdraw()
 
         # Set default directory
-        default_dir = "outputs"
+        try:   # absolute import: this file also runs as a plain script
+            from badminton_analysis.storage import state
+            default_dir = str(state.outputs_dir())
+        except ImportError:
+            default_dir = "outputs"
         if not os.path.exists(default_dir):
             default_dir = os.getcwd()
 

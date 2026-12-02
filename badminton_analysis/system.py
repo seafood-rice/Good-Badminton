@@ -7,6 +7,8 @@ import time
 import argparse
 import threading
 
+from .storage import state
+
 # TrackNetV3 dense pre-pass modes. 'weight' (upstream default, temporal
 # ensemble) costs ~0.48 s/frame at 1080p on an RTX 4090; 'nonoverlap' ~0.18 s/frame.
 # A video longer than this is not tracked by TrackNetV3 (the pre-pass is skipped and the
@@ -334,8 +336,7 @@ class BadmintonAnalysisSystem:
         self.dominant_hand = dominant_hand
         self.stroke_model_path = stroke_model_path
         # the owner's stroke corrections, re-applied after every strokes.json write
-        self.stroke_labels_dir = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "stroke_labels")
+        self.stroke_labels_dir = str(state.data_dir() / "stroke_labels")
         self.tracknet_weights = tracknet_weights
         self.inpaintnet_weights = inpaintnet_weights
         self.tracknet_mode = self._normalize_tracknet_mode(tracknet_mode)
@@ -395,7 +396,7 @@ class BadmintonAnalysisSystem:
 
         self.video_path = video_path
         self.video_name = os.path.basename(self.video_path)[:-4]
-        self.save_dir = output_dir or os.path.join('outputs', self.video_name)
+        self.save_dir = output_dir or state.default_save_dir(self.video_name)
         os.makedirs(self.save_dir, exist_ok=True)
         self._total_frames = 0
         self._write_progress("initializing")

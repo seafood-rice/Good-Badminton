@@ -1,6 +1,7 @@
 ﻿import argparse
 import os
 
+from badminton_analysis.storage import state
 from badminton_analysis.system import BadmintonAnalysisSystem, load_runtime_dependencies
 from badminton_analysis.visualization.player_positions import analyze_player_positions
 
@@ -8,7 +9,7 @@ from badminton_analysis.visualization.player_positions import analyze_player_pos
 
 def build_parser():
     parser = argparse.ArgumentParser(description='羽毛球比赛视频分析系统')
-    parser.add_argument('--video-path', default='videos/demo1.mp4', type=str, help='输入视频文件路径')
+    parser.add_argument('--video-path', default=str(state.videos_dir() / "demo1.mp4"), type=str, help='输入视频文件路径')
     parser.add_argument('--template-path', default='templates/demo1.png', type=str, help='球场模板图像路径；不提供时会弹出文件选择框')
     parser.add_argument('--output-dir', default=None, type=str, help='输出目录，默认 outputs/<视频文件名>')
     parser.add_argument('--ball-model', default='weights/yolo11s-ball.pt', type=str, help='YOLO 羽毛球检测模型路径')
