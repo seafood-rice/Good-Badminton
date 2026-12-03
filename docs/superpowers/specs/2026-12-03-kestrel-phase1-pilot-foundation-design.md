@@ -292,10 +292,20 @@ Each PR leaves the app working for the owner.
 
 ## 14. Open questions for the owner
 
-1. Email provider and sender address (SMTP relay such as Amazon SES / Postmark / Resend SMTP, or a provider API)?
-2. Is the owner's account the only one with admin rights in the pilot?
-3. How is the pilot reached from the internet (HTTPS reverse proxy or tunnel)? This sets `GB_PUBLIC_URL`, the
-   `Secure` cookie flag and the trusted proxies.
+Owner's answers so far (2026-12-03) to questions 1-3; still a draft plan:
+
+1. Email provider and sender address: the owner's Outlook.com (Hotmail) address, kept in `.env`
+   (`GB_SMTP_FROM`, `GB_SMTP_USER`), never in the repo. SMTP host `smtp-mail.outlook.com:587` with STARTTLS.
+   Risk: Microsoft has been retiring password (basic) authentication for Outlook.com SMTP; if the server refuses
+   the login, the options are an app password, OAuth2 (XOAUTH2, more work) or a transactional provider behind the
+   same `send()` interface. Until SMTP works, the log sender stays the default and the owner forwards links by hand.
+2. Admin rights: the owner's account is the only admin in the pilot.
+3. How the pilot is reached: a tunnel for now. `GB_PUBLIC_URL` is the tunnel's https URL (so the cookie is
+   `Secure`); the tunnel client connects from the host itself, so `GB_TRUSTED_PROXIES=1` makes `ProxyFix` trust one
+   hop of `X-Forwarded-For` / `-Proto` / `-Host` for rate limits and the `Origin` check.
+
+Still open:
+
 4. Invite-only sign-up (proposed) or open sign-up?
 5. Which features are paid (strategy report? stroke breakdown?) and the free quota (2 matches a month?).
 6. May pilot users label strokes and rallies? Proposed: no, owner only, until there is a `training_use` consent.
