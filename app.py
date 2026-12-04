@@ -10,7 +10,11 @@ from badminton_analysis.training.plan_generator import generate_plan
 from badminton_analysis.library import tags as libtags
 from badminton_analysis.library import athletes as libathletes
 from badminton_analysis.insights.rally import summarise_rally_payload
-from badminton_analysis.web import (athletes_routes, insights_routes, job_slots, proc_control,
+from badminton_analysis.auth import config as auth_config
+from badminton_analysis.auth import db as auth_db
+from badminton_analysis.auth import enforce as auth_enforce
+from badminton_analysis.auth import logfilter as auth_logfilter
+from badminton_analysis.web import (athletes_routes, auth_routes, insights_routes, job_slots, proc_control,
                                     rally_labels_routes, rally_model_routes, stroke_labels_routes,
                                     stroke_model_routes, strategy_routes)
 from badminton_analysis.strategy import config as strategy_config
@@ -38,6 +42,10 @@ _TAGS_LOCK = threading.Lock()
 # outputs/, gitignored), and one lock over every read-modify-write.
 ATHLETES_PATH = DATA / 'athletes.json'
 _ATHLETES_LOCK = threading.Lock()
+# Accounts, sessions and access grants (badminton_analysis/auth/): one SQLite file next to the other
+# state. Read through a getter at request time; the schema is created lazily on first use and in
+# __main__ after the state preflight, so importing this module never needs the state root.
+AUTH_DB_PATH = DATA / 'kestrel.db'
 # Owner rally labels (data/rally_labels/<stem>.json): outside outputs/ so a
 # re-analysis keeps them; every read-modify-write holds _RALLY_LABELS_LOCK.
 RALLY_LABELS_DIR = DATA / 'rally_labels'
@@ -60,6 +68,8 @@ TEMPLATES.mkdir(exist_ok=True)
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024
+auth_routes.register(app)
+auth_logfilter.install()   # no live sign-in token in the access log
 # Getters, not values: read at request time so a re-pointed ATHLETES_PATH is honoured.
 athletes_routes.register(app, store_path=lambda: ATHLETES_PATH,
                          lock=lambda: _ATHLETES_LOCK,
@@ -1672,6 +1682,10 @@ def api_upload():
     name = file.filename
     if not name:
         return jsonify({'error': '空文件名'}), 400
+    # The client's file name must be a bare name: it is joined to VIDEOS below (PR 2 stops using it in paths).
+    if ('/' in name or '\\' in name or '..' in name or '\0' in name or name != name.strip()
+            or Path(name).name != name):
+        return jsonify({'error': '文件名无效 / invalid file name'}), 400
     save_path = VIDEOS / name
     file.save(str(save_path))
     _ensure_thumbnail(save_path, save_path.stem)
@@ -2210,11 +2224,28 @@ def api_clip():
         return jsonify({'error': str(e)}), 500
 
 
+def _contained_output_file(video_name, subpath):
+    """``OUTPUTS/<video_name>/<subpath>`` when it stays inside ``OUTPUTS/<video_name>``, else None.
+
+    Both sides are resolved (outputs/ may be a junction to the NAS) and the folder name must be one
+    plain path segment, so neither ``..`` nor an absolute ``subpath`` can reach another folder."""
+    if (not video_name or '/' in video_name or '\\' in video_name or '..' in video_name
+            or Path(video_name).name != video_name):
+        return None
+    try:
+        base = (OUTPUTS / video_name).resolve()
+        filepath = (OUTPUTS / video_name / subpath).resolve()
+        filepath.relative_to(base)
+    except (ValueError, OSError):
+        return None
+    return filepath
+
+
 @app.route('/api/output/<video_name>/<path:subpath>')
 def serve_output(video_name, subpath):
     """提供输出文件，支持视频 Range 请求"""
-    filepath = OUTPUTS / video_name / subpath
-    if not filepath.exists():
+    filepath = _contained_output_file(video_name, subpath)
+    if filepath is None or not filepath.exists():
         return jsonify({'error': f'文件不存在: {subpath}'}), 404
     if (subpath.startswith('clips/') and filepath.suffix in ('.mp4', '.webm')
             and (OUTPUTS / video_name / 'clips' / '.stale').is_file()):
@@ -2230,13 +2261,14 @@ def serve_output(video_name, subpath):
 @app.route('/api/template/<video_name>')
 def serve_template_image(video_name):
     """提供模板图片（用于手动标注）"""
-    template = TEMPLATES / f'_auto_{video_name}.png'
-    if template.exists():
-        return send_file(str(template))
-    # fallback: 尝试其他格式
-    for t in TEMPLATES.iterdir():
-        if t.stem.startswith(f'_auto_{video_name}'):
-            return send_file(str(t))
+    # Exactly _auto_<id> plus a known image suffix; the old prefix match could serve another video's image.
+    if (not video_name or '/' in video_name or '\\' in video_name or '..' in video_name
+            or Path(video_name).name != video_name):
+        return jsonify({'error': '模板不存在'}), 404
+    for suffix in ('.png', '.jpg', '.jpeg'):
+        template = TEMPLATES / f'_auto_{video_name}{suffix}'
+        if template.is_file():
+            return send_file(str(template))
     return jsonify({'error': '模板不存在'}), 404
 
 
@@ -2708,9 +2740,20 @@ def index():
     return (PROJECT_ROOT / 'kestrel.html').read_text(encoding='utf-8')
 
 
+@app.route('/healthz')
+def healthz():
+    """Liveness for the container healthcheck: public and carries no data."""
+    return jsonify({'ok': True})
+
+
 @app.route('/kestrel')
 def kestrel():
     return (PROJECT_ROOT / 'kestrel.html').read_text(encoding='utf-8')
+
+
+# Installed after every route is registered; the policy table lists them all and the enforcer fails
+# closed on an endpoint it does not know (tests/test_auth_route_coverage.py).
+auth_context = auth_enforce.install(app, db_path=lambda: AUTH_DB_PATH)
 
 
 if __name__ == '__main__':
@@ -2721,6 +2764,14 @@ if __name__ == '__main__':
     args = p.parse_args()
     state_preflight.ensure_or_exit(roots={'videos': VIDEOS, 'outputs': OUTPUTS, 'data': DATA},
                                    root=STATE_ROOT)
+    auth_db.ensure_schema(AUTH_DB_PATH)
+    _bind_warning = auth_config.bind_warning(args.host)
+    if _bind_warning:
+        print(_bind_warning)
+    from badminton_analysis.auth import accounts as auth_accounts
+    if auth_accounts.legacy_owner(AUTH_DB_PATH) is None:
+        print('No owner account yet, so nobody can sign in. Run '
+              'python -m badminton_analysis.auth.migrate --owner-email <your email> (docs/runbooks/pilot-accounts.md)')
     _recover_resegment_at_startup()
     try:   # one-time: filled rows of the DJI stroke-label sheet become owner labels
         with _STROKE_LABELS_LOCK:

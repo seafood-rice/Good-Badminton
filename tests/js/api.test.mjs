@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getJSON, sendJSON, ApiError, errorText, endpoints, api } from '../../static/kestrel/core/api.js';
+import {
+  getJSON, sendJSON, ApiError, errorText, endpoints, api, CLIENT_HEADER, setAuthHandler, installClientHeader, isCrossOrigin,
+} from '../../static/kestrel/core/api.js';
 
 const resp = (status, body, ok = status >= 200 && status < 300) => ({
   ok, status, json: async () => { if (body === undefined) throw new Error('no body'); return body; },
@@ -117,4 +119,119 @@ test('deletePreview / deleteVideo keep opts when the scope is passed as undefine
     ['POST', '/api/delete/v', { scope: 'all' }],
     ['GET', '/api/delete-preview/v?scope=clips', undefined],
   ]);
+});
+
+// ---------- sign-in plumbing (pilot accounts) ----------
+
+test('every request carries the client header, GET and unsafe alike', async () => {
+  const seen = [];
+  const fetchImpl = async (url, init) => { seen.push(init); return resp(200, {}); };
+  await getJSON('/x', { fetch: fetchImpl });
+  await sendJSON('DELETE', '/x', undefined, { fetch: fetchImpl });
+  await sendJSON('POST', '/x', { a: 1 }, { fetch: fetchImpl });
+  assert.equal(CLIENT_HEADER, 'X-Kestrel-Client');
+  for (const init of seen) assert.equal(init.headers[CLIENT_HEADER], '1');
+  assert.equal(seen[2].headers['Content-Type'], 'application/json');
+});
+
+test('a 401 is a typed auth error, shows the bilingual body, and calls the auth handler once', async () => {
+  const hits = [];
+  setAuthHandler((e) => hits.push(e.status));
+  try {
+    const body = { error: '请先登录 / please sign in', reason: 'auth' };
+    await assert.rejects(getJSON('/x', { fetch: async () => resp(401, body) }), (e) => {
+      assert.equal(e.kind, 'auth');
+      assert.equal(e.status, 401);
+      assert.equal(errorText(e, 'en'), 'please sign in');
+      assert.equal(e.body.reason, 'auth');
+      return true;
+    });
+    assert.deepEqual(hits, [401]);
+    // a caller that handles the 401 itself opts out of the hook
+    await assert.rejects(getJSON('/x', { fetch: async () => resp(401, body), authHook: false }), (e) => e.kind === 'auth');
+    // other errors never reach it
+    await assert.rejects(getJSON('/x', { fetch: async () => resp(403, { error: 'x' }) }), (e) => e.kind === 'http');
+    assert.deepEqual(hits, [401]);
+  } finally {
+    setAuthHandler(null);
+  }
+});
+
+test('a 401 without a bilingual body still has bilingual text', async () => {
+  await assert.rejects(getJSON('/x', { fetch: async () => resp(401, undefined) }), (e) => {
+    assert.equal(e.kind, 'auth');
+    assert.ok(errorText(e, 'zh').length > 0 && errorText(e, 'en') === 'Please sign in');
+    return true;
+  });
+});
+
+test('sign-in calls: me, requestLink, logout, acceptTerms', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push([init.method, url, init.body]); return resp(200, { ok: true }); };
+  await api.me({ fetch: fetchImpl });
+  await api.requestLink('a@b.co', { fetch: fetchImpl });
+  await api.logout({ fetch: fetchImpl });
+  await api.acceptTerms('pilot-1', { fetch: fetchImpl });
+  assert.deepEqual(calls, [
+    ['GET', '/api/auth/me', undefined],
+    ['POST', '/api/auth/link', '{"email":"a@b.co"}'],
+    ['POST', '/api/auth/logout', undefined],
+    ['POST', '/api/consents', '{"kind":"terms","version":"pilot-1"}'],
+  ]);
+});
+
+test('me() does not trigger the auth handler (start-up decides what to show)', async () => {
+  const hits = [];
+  setAuthHandler(() => hits.push(1));
+  try {
+    await assert.rejects(api.me({ fetch: async () => resp(401, { error: '请先登录 / please sign in' }) }), (e) => e.kind === 'auth');
+    assert.deepEqual(hits, []);
+  } finally {
+    setAuthHandler(null);
+  }
+});
+
+test('installClientHeader adds the header to same-origin unsafe fetches only, once', async () => {
+  const seen = [];
+  const target = {
+    location: { origin: 'https://k.example' },
+    fetch: async (input, init) => { seen.push([String(input), init]); return {}; },
+  };
+  installClientHeader(target);
+  const wrapped = target.fetch;
+  installClientHeader(target);
+  assert.equal(target.fetch, wrapped);
+  await target.fetch('/api/upload', { method: 'POST', body: 'x' });
+  await target.fetch('/api/videos');
+  await target.fetch('https://k.example/api/clip', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+  await target.fetch('https://other.example/hook', { method: 'POST' });
+  assert.equal(seen[0][1].headers.get(CLIENT_HEADER), '1');
+  assert.equal(seen[0][1].body, 'x');
+  assert.equal(seen[1][1], undefined);
+  assert.equal(seen[2][1].headers.get(CLIENT_HEADER), '1');
+  assert.equal(seen[2][1].headers.get('Content-Type'), 'application/json');
+  assert.equal(seen[3][1].headers, undefined);
+});
+
+test('installClientHeader compares parsed origins, not string prefixes', async () => {
+  const seen = [];
+  const target = {
+    location: { origin: 'https://k.example', href: 'https://k.example/#/matches' },
+    fetch: async (input, init) => { seen.push([String(input), init]); return {}; },
+  };
+  installClientHeader(target);
+  await target.fetch('https://k.example.evil.example/steal', { method: 'POST' });   // prefix match, other origin
+  await target.fetch('//evil.example/x', { method: 'POST' });                       // protocol-relative
+  await target.fetch('https://k.example/api/x', { method: 'POST' });
+  await target.fetch('api/relative', { method: 'POST' });
+  assert.equal(seen[0][1].headers, undefined);
+  assert.equal(seen[1][1].headers, undefined);
+  assert.equal(seen[2][1].headers.get(CLIENT_HEADER), '1');
+  assert.equal(seen[3][1].headers.get(CLIENT_HEADER), '1');
+});
+
+test('isCrossOrigin without a page origin (Node)', () => {
+  assert.equal(isCrossOrigin('/api/x', ''), false);
+  assert.equal(isCrossOrigin('https://a.example/x', ''), true);
+  assert.equal(isCrossOrigin('//a.example/x', ''), true);
 });

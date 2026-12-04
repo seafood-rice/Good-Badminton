@@ -31,6 +31,29 @@ def _keep_the_real_tag_store_off_the_suite(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def auth_env(tmp_path_factory, monkeypatch):
+    """Every ``test_client()`` is signed in as a seeded owner (admin, legacy owner, terms accepted)
+    and sends ``X-Kestrel-Client``; the accounts database is a throw-away file. Test-only: the
+    production code has no switch that disables the access checks (tests/auth_fixtures.py)."""
+    from tests.auth_fixtures import AuthEnv
+    env = AuthEnv(tmp_path_factory.mktemp("auth") / "kestrel.db", monkeypatch)
+    env.install()
+    return env
+
+
+@pytest.fixture
+def anonymous_client(auth_env):
+    """A client with no session (it still sends the CSRF header)."""
+    return auth_env.client(None)
+
+
+@pytest.fixture
+def client_as(auth_env):
+    """``client_as(account)``: a client signed in as that account (see ``auth_env.account``)."""
+    return lambda account, **kw: auth_env.client(account, **kw)
+
+
+@pytest.fixture(autouse=True)
 def _no_strategy_reports_by_default(monkeypatch):
     """A fake match job that finishes would otherwise queue a strategy report job, whose
     Popen call can land in a later test's fake (a tracker thread outlives its test).

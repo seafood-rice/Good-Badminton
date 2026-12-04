@@ -24,6 +24,15 @@ services:
       - model-cache:/root/.cache   # RTMPose / ultralytics auto-downloads
     environment:
       - GB_MAX_JOBS=${GB_MAX_JOBS:-}
+      # Pilot sign-in (docs/runbooks/pilot-accounts.md): set these in .env, never in the repo.
+      - GB_PUBLIC_URL=${GB_PUBLIC_URL:-}
+      - GB_TRUSTED_PROXIES=${GB_TRUSTED_PROXIES:-}
+      - GB_MAIL_BACKEND=${GB_MAIL_BACKEND:-log}
+      - GB_SMTP_HOST=${GB_SMTP_HOST:-}
+      - GB_SMTP_PORT=${GB_SMTP_PORT:-}
+      - GB_SMTP_USER=${GB_SMTP_USER:-}
+      - GB_SMTP_PASSWORD=${GB_SMTP_PASSWORD:-}
+      - GB_SMTP_FROM=${GB_SMTP_FROM:-}
       # Strategy report: the host's Ollama (ollama pull qwen3.8:27b). GB_STRATEGY_REPORT=off disables it.
       - GB_STRATEGY_LLM_URL=${GB_STRATEGY_LLM_URL:-http://host.docker.internal:11434/v1}
       - GB_STRATEGY_LLM_MODEL=${GB_STRATEGY_LLM_MODEL:-qwen3.8:27b}

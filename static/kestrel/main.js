@@ -9,7 +9,7 @@
 import { parseHash, formatHash } from './core/router.js';
 import { createStore } from './core/store.js';
 import { prefs, PREF_KEYS, normLang, normTheme, legacyTheme } from './core/prefs.js';
-import { api } from './core/api.js';
+import { api, installClientHeader, setAuthHandler } from './core/api.js';
 import { t } from './core/i18n.js';
 import { el, prefersReduced, isTyping } from './shell/dom.js';
 import { createRail, runningCount, activeCount } from './shell/rail.js';
@@ -74,8 +74,11 @@ function safeDestroy(instance) {
   }
 }
 
-/** Mount the shell into `root` (#app) and start the router. Returns {store, router, dispatch}. */
-export function start(root) {
+/**
+ * Mount the shell into `root` (#app) and start the router. Returns {store, router, dispatch}.
+ * opts.onSignOut: when given, the top bar shows a sign-out button that calls it.
+ */
+export function start(root, opts = {}) {
   if (!root) return null;
 
   // ---- preferences (shared with the legacy screens through localStorage) ----
@@ -161,6 +164,7 @@ export function start(root) {
     onPalette: () => palette.open(),
     onToggleTheme: () => setTheme(store.get().theme === 'day' ? 'night' : 'day'),
     onNotifications: () => router.navigate(formatHash('pipeline')),
+    onSignOut: opts.onSignOut,
   });
   const ground = createGround();
   const viewRoot = el('main', { id: 'k-view', class: 'k-view', tabindex: '-1' });
@@ -546,8 +550,51 @@ export function start(root) {
   return { store, router, dispatch };
 }
 
+/**
+ * Page entry: ask the server who is signed in before showing anything. Not signed in -> the login screen; signed
+ * in but the terms are not accepted -> the terms panel; otherwise the shell. A later 401 (the session ended)
+ * reloads the page, which lands on the login screen. Returns the shell handle, or null when a screen was shown.
+ */
+export async function bootstrap(root) {
+  if (!root) return null;
+  installClientHeader();
+  const lang0 = normLang(prefs.get(PREF_KEYS.lang, 'zh'));
+  document.documentElement.lang = lang0;
+  let me;
+  try {
+    me = await api.me({ timeout: 15000 });
+  } catch (err) {
+    const login = await import('./views/login.js');
+    if (err && err.kind === 'auth') {
+      login.mountLogin(root, {
+        lang: lang0, api,
+        onLang: (L) => { prefs.set(PREF_KEYS.lang, L); document.documentElement.lang = L; },
+      });
+    } else {
+      root.replaceChildren(el('main', { class: 'auth-screen' }, el('section', { class: 'card auth-card', role: 'status' },
+        el('p', { class: 'card-sub', text: t('auth.unreachable', lang0) }),
+        el('button', { type: 'button', class: 'shell-btn primary', text: t('btn.retry', lang0), onclick: () => bootstrap(root) }))));
+    }
+    return null;
+  }
+  const signOut = async () => {
+    try { await api.logout(); } catch (e) { /* the cookie may already be gone; reload shows the login screen */ }
+    location.reload();
+  };
+  const run = () => {
+    setAuthHandler(() => location.reload());
+    return start(root, { onSignOut: signOut });
+  };
+  if (me && me.needs_terms) {
+    const login = await import('./views/login.js');
+    login.mountTerms(root, { lang: lang0, api, version: me.terms_version, onAccepted: run, onSignOut: signOut });
+    return null;
+  }
+  return run();
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  const boot = () => start(document.getElementById('app'));
+  const boot = () => bootstrap(document.getElementById('app'));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 }

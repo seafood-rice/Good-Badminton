@@ -104,7 +104,7 @@ var Kestrel = (function () {
     function doUpload(file) {
       dz.querySelector('.dz-main').textContent = (zh?'上传中…':'Uploading…');
       var fd = new FormData(); fd.append('file', file);
-      fetch('/api/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); })
+      fetch('/api/upload', { method: 'POST', headers: { 'X-Kestrel-Client': '1' }, body: fd }).then(function (r) { return r.json(); })
         .then(function (d) { if (d.ok) { selectVideo(d.filename); dz.querySelector('.dz-main').textContent = '✓ ' + d.filename; }
           else { dz.querySelector('.dz-main').textContent = (zh?'上传失败':'Upload failed'); } })
         .catch(function () { dz.querySelector('.dz-main').textContent = (zh?'上传失败':'Upload failed'); });

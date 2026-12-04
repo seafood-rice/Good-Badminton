@@ -100,7 +100,8 @@ function nameOf(list, id) {
 }
 
 /**
- * opts: {onScope(nextScopeQuery), onPalette(), onToggleTheme(), onNotifications()}.
+ * opts: {onScope(nextScopeQuery), onPalette(), onToggleTheme(), onNotifications(), onSignOut()?}. The sign-out button
+ * shows only when onSignOut is given.
  * Returns {el, update({lang, theme, scope, athletes, running})}.
  */
 export function createTopbar(opts) {
@@ -236,7 +237,13 @@ export function createTopbar(opts) {
       type: 'button', class: 'ibtn', 'aria-label': t('topbar.notifications', L), onclick: () => opts.onNotifications(),
     }, icon(ICONS.bell, 18, 1.8), badge);
 
-    header.replaceChildren(scopeNav, el('div', { class: 'spacer' }), search, range, themeBtn, bell);
+    const signOut = typeof opts.onSignOut === 'function'
+      ? el('button', {
+        type: 'button', class: 'ibtn tb-signout', 'aria-label': t('auth.signout', L), title: t('auth.signout', L),
+        onclick: () => opts.onSignOut(),
+      }, icon(ICONS.signout, 18, 1.8))
+      : null;
+    header.replaceChildren(...[scopeNav, el('div', { class: 'spacer' }), search, range, themeBtn, bell, signOut].filter(Boolean));
     refs = { squadBtn, squadVal, athleteBtn, athleteVal, avatar, thumb, rangeBtns, themeBtn, badge, bell, themeShown: null };
   }
 
