@@ -1,0 +1,3324 @@
+{
+  "records": [
+    {
+      "kind": "run",
+      "label": "p0_IMG_1270_2160p",
+      "source": "K:/kestrel/videos/IMG_1270.mov",
+      "source_info": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": -90,
+        "transcode_sec": 1.3,
+        "native_copy": true,
+        "size_mb": 83.2
+      },
+      "start_sec": 0.0,
+      "height": 2160,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:07:13+00:00",
+      "idle_wait": {
+        "waited_sec": 15,
+        "baseline": {
+          "samples": 20,
+          "util_mean_pct": 5.1,
+          "util_busy_sec": 1.0,
+          "mem_max_mib": 23907.0,
+          "mem_min_mib": 23779.0,
+          "power_mean_w": 37.7,
+          "energy_wh": 0.21
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 3.4,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:07:32+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_IMG_1270_1080p",
+      "source": "K:/kestrel/videos/IMG_1270.mov",
+      "source_info": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": -90,
+        "transcode_sec": 0.2,
+        "native_copy": true,
+        "size_mb": 83.2
+      },
+      "start_sec": 0.0,
+      "height": 1080,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:07:35+00:00",
+      "idle_wait": {
+        "waited_sec": 0,
+        "baseline": {
+          "samples": 20,
+          "util_mean_pct": 3.7,
+          "util_busy_sec": 0.7,
+          "mem_max_mib": 23907.0,
+          "mem_min_mib": 23779.0,
+          "power_mean_w": 44.2,
+          "energy_wh": 0.25
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 3.2,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:07:39+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_IMG_1270_720p",
+      "source": "K:/kestrel/videos/IMG_1270.mov",
+      "source_info": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 720,
+        "height": 1280,
+        "fps": 30.0,
+        "duration_sec": 46.1,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 2.9,
+        "native_copy": false,
+        "size_mb": 20.2
+      },
+      "start_sec": 0.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:07:43+00:00",
+      "idle_wait": {
+        "waited_sec": 0,
+        "baseline": {
+          "samples": 19,
+          "util_mean_pct": 2.2,
+          "util_busy_sec": 0.4,
+          "mem_max_mib": 23905.0,
+          "mem_min_mib": 23901.0,
+          "power_mean_w": 44.2,
+          "energy_wh": 0.23
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 2.8,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:07:46+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_IMG_9691_2160p",
+      "source": "K:/kestrel/videos/IMG_9691.MOV",
+      "source_info": {
+        "width": 2160,
+        "height": 3840,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 2160,
+        "height": 3840,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": -90,
+        "transcode_sec": 0.5,
+        "native_copy": true,
+        "size_mb": 20.8
+      },
+      "start_sec": 0.0,
+      "height": 2160,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:07:47+00:00",
+      "idle_wait": {
+        "waited_sec": 0,
+        "baseline": {
+          "samples": 20,
+          "util_mean_pct": 3.6,
+          "util_busy_sec": 0.7,
+          "mem_max_mib": 23905.0,
+          "mem_min_mib": 23901.0,
+          "power_mean_w": 43.5,
+          "energy_wh": 0.24
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 4.7,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:07:52+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_IMG_9691_1080p",
+      "source": "K:/kestrel/videos/IMG_9691.MOV",
+      "source_info": {
+        "width": 2160,
+        "height": 3840,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 1.7,
+        "native_copy": false,
+        "size_mb": 9.7
+      },
+      "start_sec": 0.0,
+      "height": 1080,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:07:55+00:00",
+      "idle_wait": {
+        "waited_sec": 0,
+        "baseline": {
+          "samples": 20,
+          "util_mean_pct": 4.3,
+          "util_busy_sec": 0.9,
+          "mem_max_mib": 23901.0,
+          "mem_min_mib": 23901.0,
+          "power_mean_w": 36.8,
+          "energy_wh": 0.2
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 3.6,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:07:59+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_IMG_9691_720p",
+      "source": "K:/kestrel/videos/IMG_9691.MOV",
+      "source_info": {
+        "width": 2160,
+        "height": 3840,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": -90
+      },
+      "clip": {
+        "width": 720,
+        "height": 1280,
+        "fps": 30.0,
+        "duration_sec": 6.8,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 1.3,
+        "native_copy": false,
+        "size_mb": 4.7
+      },
+      "start_sec": 0.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "auto",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:08:01+00:00",
+      "idle_wait": {
+        "waited_sec": 0,
+        "baseline": {
+          "samples": 20,
+          "util_mean_pct": 5.0,
+          "util_busy_sec": 1.0,
+          "mem_max_mib": 23901.0,
+          "mem_min_mib": 23901.0,
+          "power_mean_w": 33.1,
+          "energy_wh": 0.18
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": false,
+        "auto_corners": null,
+        "owner_corners": null,
+        "auto_vs_owner_err_diag": null,
+        "court_detect_sec": 2.8,
+        "used": null
+      },
+      "error": "court not detected and no owner corners: main.py would stop",
+      "finished": "2026-12-03T13:08:04+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "strategy",
+      "stem": "DJI_20261024092943_0009_D",
+      "run": 1,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [],
+        "warm": false
+      },
+      "started": "2026-12-03T13:08:07+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 431,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 1.0,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 23938.0,
+          "mem_min_mib": 3761.0,
+          "power_mean_w": 35.4,
+          "energy_wh": 0.59
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 279.4,
+      "log": "strategy: building facts for DJI_20261024092943_0009_D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 276.7 s -> /tmp/phase0/strategy/DJI_20261024092943_0009_D/strategy_report.json\n",
+      "gpu": {
+        "samples": 277,
+        "util_mean_pct": 23.9,
+        "util_busy_sec": 66.3,
+        "mem_max_mib": 23745.0,
+        "mem_min_mib": 3825.0,
+        "power_mean_w": 127.7,
+        "energy_wh": 9.82
+      },
+      "status": "ok",
+      "report_duration_sec": 276.7,
+      "facts": 131,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:19:58+00:00"
+    },
+    {
+      "kind": "strategy",
+      "stem": "DJI_20261024092943_0009_D",
+      "run": 2,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [
+          "qwen3.8:27b"
+        ],
+        "warm": true
+      },
+      "started": "2026-12-03T13:20:01+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 356,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 0.7,
+          "util_busy_sec": 0.4,
+          "mem_max_mib": 23540.0,
+          "mem_min_mib": 3368.0,
+          "power_mean_w": 35.5,
+          "energy_wh": 0.58
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 247.4,
+      "log": "strategy: building facts for DJI_20261024092943_0009_D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 244.7 s -> /tmp/phase0/strategy/DJI_20261024092943_0009_D/strategy_report.json\n",
+      "gpu": {
+        "samples": 246,
+        "util_mean_pct": 20.2,
+        "util_busy_sec": 49.7,
+        "mem_max_mib": 23566.0,
+        "mem_min_mib": 3497.0,
+        "power_mean_w": 109.2,
+        "energy_wh": 7.47
+      },
+      "status": "ok",
+      "report_duration_sec": 244.7,
+      "facts": 131,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:30:04+00:00"
+    },
+    {
+      "kind": "strategy",
+      "stem": "Dji 20260919100627 0004 D",
+      "run": 1,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [
+          "qwen3.8:27b"
+        ],
+        "warm": true
+      },
+      "started": "2026-12-03T13:30:08+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 55,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 1.0,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 23615.0,
+          "mem_min_mib": 23560.0,
+          "power_mean_w": 41.5,
+          "energy_wh": 0.69
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 62.2,
+      "log": "strategy: building facts for Dji 20260919100627 0004 D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 59.4 s -> /tmp/phase0/strategy/Dji 20260919100627 0004 D/strategy_report.json\n",
+      "gpu": {
+        "samples": 62,
+        "util_mean_pct": 73.5,
+        "util_busy_sec": 45.6,
+        "mem_max_mib": 23619.0,
+        "mem_min_mib": 23608.0,
+        "power_mean_w": 352.8,
+        "energy_wh": 6.08
+      },
+      "status": "ok",
+      "report_duration_sec": 59.4,
+      "facts": 129,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:32:06+00:00"
+    },
+    {
+      "kind": "strategy",
+      "stem": "Dji 20260919100627 0004 D",
+      "run": 2,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [
+          "qwen3.8:27b"
+        ],
+        "warm": true
+      },
+      "started": "2026-12-03T13:32:08+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 60,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 1.0,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 23619.0,
+          "mem_min_mib": 23609.0,
+          "power_mean_w": 33.3,
+          "energy_wh": 0.55
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 42.0,
+      "log": "strategy: building facts for Dji 20260919100627 0004 D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 40.0 s -> /tmp/phase0/strategy/Dji 20260919100627 0004 D/strategy_report.json\n",
+      "gpu": {
+        "samples": 42,
+        "util_mean_pct": 68.2,
+        "util_busy_sec": 28.7,
+        "mem_max_mib": 23619.0,
+        "mem_min_mib": 23609.0,
+        "power_mean_w": 325.1,
+        "energy_wh": 3.79
+      },
+      "status": "ok",
+      "report_duration_sec": 40.0,
+      "facts": 129,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:33:51+00:00"
+    },
+    {
+      "kind": "strategy",
+      "stem": "Dji 20260718111111 0010 D",
+      "run": 1,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [
+          "qwen3.8:27b"
+        ],
+        "warm": true
+      },
+      "started": "2026-12-03T13:33:53+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 100,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 1.2,
+          "util_busy_sec": 0.7,
+          "mem_max_mib": 23649.0,
+          "mem_min_mib": 23629.0,
+          "power_mean_w": 34.6,
+          "energy_wh": 0.57
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 40.1,
+      "log": "strategy: building facts for Dji 20260718111111 0010 D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 38.1 s -> /tmp/phase0/strategy/Dji 20260718111111 0010 D/strategy_report.json\n",
+      "gpu": {
+        "samples": 40,
+        "util_mean_pct": 73.2,
+        "util_busy_sec": 29.3,
+        "mem_max_mib": 23643.0,
+        "mem_min_mib": 23643.0,
+        "power_mean_w": 336.3,
+        "energy_wh": 3.74
+      },
+      "status": "ok",
+      "report_duration_sec": 38.1,
+      "facts": 127,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:36:14+00:00"
+    },
+    {
+      "kind": "strategy",
+      "stem": "Dji 20260718111111 0010 D",
+      "run": 2,
+      "model": "qwen3.8:27b",
+      "ollama_before": {
+        "loaded_models": [
+          "qwen3.8:27b"
+        ],
+        "warm": true
+      },
+      "started": "2026-12-03T13:36:16+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      },
+      "idle_wait": {
+        "waited_sec": 95,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 1.3,
+          "util_busy_sec": 0.8,
+          "mem_max_mib": 23695.0,
+          "mem_min_mib": 23643.0,
+          "power_mean_w": 35.0,
+          "energy_wh": 0.57
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "exit": 0,
+      "wall_sec": 41.9,
+      "log": "strategy: building facts for Dji 20260718111111 0010 D\nstrategy: asking qwen3.8:27b at http://host.docker.internal:11434/v1 (en,zh)\nstrategy: ok in 39.5 s -> /tmp/phase0/strategy/Dji 20260718111111 0010 D/strategy_report.json\n",
+      "gpu": {
+        "samples": 42,
+        "util_mean_pct": 72.4,
+        "util_busy_sec": 30.4,
+        "mem_max_mib": 23694.0,
+        "mem_min_mib": 23644.0,
+        "power_mean_w": 333.8,
+        "energy_wh": 3.89
+      },
+      "status": "ok",
+      "report_duration_sec": 39.5,
+      "facts": 127,
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "finished": "2026-12-03T13:38:34+00:00"
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_720p",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 14.8,
+        "native_copy": false,
+        "size_mb": 15.0
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T13:38:51+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 52,
+          "util_mean_pct": 0.5,
+          "util_busy_sec": 0.2,
+          "mem_max_mib": 23700.0,
+          "mem_min_mib": 23643.0,
+          "power_mean_w": 41.2,
+          "energy_wh": 0.6
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            180,
+            407
+          ],
+          [
+            1047,
+            369
+          ],
+          [
+            1116,
+            631
+          ],
+          [
+            229,
+            644
+          ]
+        ],
+        "owner_corners": [
+          [
+            522,
+            398
+          ],
+          [
+            759,
+            389
+          ],
+          [
+            1224,
+            616
+          ],
+          [
+            52,
+            644
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.233,
+        "court_detect_sec": 3.1,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 3.1,
+        "main_sec": 1447.5,
+        "reencode_sec": 5.0,
+        "total_sec": 1455.8,
+        "stages_sec": {
+          "tracking_shuttle": 642.0,
+          "analyzing": 789.9,
+          "encoding": 2.1,
+          "done": 6.4
+        },
+        "total_sec_per_video_min": 1455.5
+      },
+      "gpu": {
+        "samples": 1446,
+        "util_mean_pct": 23.3,
+        "util_busy_sec": 337.5,
+        "mem_max_mib": 23837.0,
+        "mem_min_mib": 2943.0,
+        "power_mean_w": 62.3,
+        "energy_wh": 25.04,
+        "busy_sec_per_video_min": 337.4
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-ollama-1": 43.93,
+        "ai-content-platform-comfy-1": 79.39,
+        "ai-content-platform-n8n-1": 24.45
+      },
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.978,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.042,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 40,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 40
+      },
+      "finished": "2026-12-03T14:03:42+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261010092251_0014_D_720p",
+      "source": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 357.013,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 13.4,
+        "native_copy": false,
+        "size_mb": 10.8
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T14:03:57+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 1.1,
+          "util_busy_sec": 0.7,
+          "mem_max_mib": 13051.0,
+          "mem_min_mib": 2942.0,
+          "power_mean_w": 33.9,
+          "energy_wh": 0.56
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            246,
+            105
+          ],
+          [
+            942,
+            114
+          ],
+          [
+            1213,
+            343
+          ],
+          [
+            235,
+            358
+          ]
+        ],
+        "owner_corners": [
+          [
+            517,
+            414
+          ],
+          [
+            753,
+            422
+          ],
+          [
+            1254,
+            692
+          ],
+          [
+            14,
+            701
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.2799,
+        "court_detect_sec": 3.9,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 3.9,
+        "main_sec": 1066.5,
+        "reencode_sec": 4.8,
+        "total_sec": 1075.4,
+        "stages_sec": {
+          "tracking_shuttle": 598.8,
+          "analyzing": 452.1,
+          "encoding": 2.1,
+          "done": 6.4
+        },
+        "total_sec_per_video_min": 1075.2
+      },
+      "gpu": {
+        "samples": 1068,
+        "util_mean_pct": 20.1,
+        "util_busy_sec": 215.2,
+        "mem_max_mib": 13053.0,
+        "mem_min_mib": 2943.0,
+        "power_mean_w": 62.5,
+        "energy_wh": 18.54,
+        "busy_sec_per_video_min": 215.2
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.898,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.191,
+        "rallies": 4,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 19,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 0.9204,
+        "strokes": 19
+      },
+      "finished": "2026-12-03T14:22:27+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_Dji_20260919095739_0002_D_720p",
+      "source": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 476.138,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 14.2,
+        "native_copy": false,
+        "size_mb": 11.9
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T14:22:43+00:00",
+      "idle_wait": {
+        "waited_sec": 30,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 0.7,
+          "util_busy_sec": 0.4,
+          "mem_max_mib": 13044.0,
+          "mem_min_mib": 2942.0,
+          "power_mean_w": 33.0,
+          "energy_wh": 0.54
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            462,
+            209
+          ],
+          [
+            1102,
+            246
+          ],
+          [
+            1117,
+            500
+          ],
+          [
+            660,
+            487
+          ]
+        ],
+        "owner_corners": [
+          [
+            492,
+            384
+          ],
+          [
+            726,
+            399
+          ],
+          [
+            1271,
+            690
+          ],
+          [
+            3,
+            704
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.4711,
+        "court_detect_sec": 2.2,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.2,
+        "main_sec": 1149.4,
+        "reencode_sec": 5.0,
+        "total_sec": 1156.8,
+        "stages_sec": {
+          "tracking_shuttle": 590.7,
+          "analyzing": 545.4,
+          "encoding": 2.1,
+          "done": 4.2
+        },
+        "total_sec_per_video_min": 1156.6
+      },
+      "gpu": {
+        "samples": 1150,
+        "util_mean_pct": 21.9,
+        "util_busy_sec": 252.0,
+        "mem_max_mib": 13089.0,
+        "mem_min_mib": 2939.0,
+        "power_mean_w": 63.8,
+        "energy_wh": 20.38,
+        "busy_sec_per_video_min": 252.0
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-ollama-1": 32.77
+      },
+      "usability": {
+        "frames": 3500,
+        "both_players_frac": 0.979,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.045,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 0.9741163373225716,
+        "hits": 18,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 18
+      },
+      "finished": "2026-12-03T14:42:30+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_1080p",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 16.0,
+        "native_copy": false,
+        "size_mb": 30.9
+      },
+      "start_sec": 60.0,
+      "height": 1080,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T14:42:49+00:00",
+      "idle_wait": {
+        "waited_sec": 30,
+        "baseline": {
+          "samples": 49,
+          "util_mean_pct": 1.7,
+          "util_busy_sec": 0.8,
+          "mem_max_mib": 2943.0,
+          "mem_min_mib": 2937.0,
+          "power_mean_w": 32.1,
+          "energy_wh": 0.44
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            272,
+            595
+          ],
+          [
+            1733,
+            553
+          ],
+          [
+            1646,
+            940
+          ],
+          [
+            353,
+            958
+          ]
+        ],
+        "owner_corners": [
+          [
+            783,
+            597
+          ],
+          [
+            1139,
+            584
+          ],
+          [
+            1837,
+            924
+          ],
+          [
+            79,
+            966
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.27,
+        "court_detect_sec": 2.7,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.7,
+        "main_sec": 1859.7,
+        "reencode_sec": 10.4,
+        "total_sec": 1872.9,
+        "stages_sec": {
+          "tracking_shuttle": 1046.4,
+          "analyzing": 795.5,
+          "visualizing": 2.1,
+          "encoding": 2.1,
+          "done": 6.5
+        },
+        "total_sec_per_video_min": 1872.6
+      },
+      "gpu": {
+        "samples": 1860,
+        "util_mean_pct": 18.6,
+        "util_busy_sec": 345.1,
+        "mem_max_mib": 13098.0,
+        "mem_min_mib": 2943.0,
+        "power_mean_w": 56.0,
+        "energy_wh": 28.93,
+        "busy_sec_per_video_min": 345.0
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.927,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.967,
+        "rallies": 5,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 46,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 46
+      },
+      "finished": "2026-12-03T15:14:32+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261010092251_0014_D_1080p",
+      "source": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 357.013,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 15.6,
+        "native_copy": false,
+        "size_mb": 24.1
+      },
+      "start_sec": 60.0,
+      "height": 1080,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T15:14:49+00:00",
+      "idle_wait": {
+        "waited_sec": 25,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 0.9,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 13051.0,
+          "mem_min_mib": 2940.0,
+          "power_mean_w": 32.5,
+          "energy_wh": 0.54
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            88,
+            321
+          ],
+          [
+            1738,
+            345
+          ],
+          [
+            1792,
+            1020
+          ],
+          [
+            76,
+            1044
+          ]
+        ],
+        "owner_corners": [
+          [
+            776,
+            621
+          ],
+          [
+            1130,
+            634
+          ],
+          [
+            1881,
+            1039
+          ],
+          [
+            21,
+            1052
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.3407,
+        "court_detect_sec": 2.8,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.8,
+        "main_sec": 1519.3,
+        "reencode_sec": 9.5,
+        "total_sec": 1531.7,
+        "stages_sec": {
+          "tracking_shuttle": 1020.5,
+          "analyzing": 483.2,
+          "visualizing": 2.1,
+          "encoding": 2.1,
+          "done": 4.3
+        },
+        "total_sec_per_video_min": 1531.5
+      },
+      "gpu": {
+        "samples": 1521,
+        "util_mean_pct": 14.9,
+        "util_busy_sec": 226.2,
+        "mem_max_mib": 13071.0,
+        "mem_min_mib": 2941.0,
+        "power_mean_w": 54.9,
+        "energy_wh": 23.18,
+        "busy_sec_per_video_min": 226.2
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.927,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.215,
+        "rallies": 4,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 21,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 0.9173,
+        "strokes": 21
+      },
+      "finished": "2026-12-03T15:40:46+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_Dji_20260919095739_0002_D_1080p",
+      "source": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 476.138,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 15.8,
+        "native_copy": false,
+        "size_mb": 24.8
+      },
+      "start_sec": 60.0,
+      "height": 1080,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T15:41:04+00:00",
+      "idle_wait": {
+        "waited_sec": 25,
+        "baseline": {
+          "samples": 59,
+          "util_mean_pct": 0.9,
+          "util_busy_sec": 0.5,
+          "mem_max_mib": 13067.0,
+          "mem_min_mib": 2954.0,
+          "power_mean_w": 32.5,
+          "energy_wh": 0.53
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            1176,
+            342
+          ],
+          [
+            1728,
+            375
+          ],
+          [
+            1635,
+            750
+          ],
+          [
+            725,
+            723
+          ]
+        ],
+        "owner_corners": [
+          [
+            738,
+            576
+          ],
+          [
+            1090,
+            599
+          ],
+          [
+            1907,
+            1035
+          ],
+          [
+            4,
+            1056
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.3605,
+        "court_detect_sec": 2.6,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.6,
+        "main_sec": 1602.9,
+        "reencode_sec": 10.0,
+        "total_sec": 1615.7,
+        "stages_sec": {
+          "tracking_shuttle": 1004.2,
+          "analyzing": 583.1,
+          "visualizing": 4.3,
+          "done": 4.2
+        },
+        "total_sec_per_video_min": 1615.5
+      },
+      "gpu": {
+        "samples": 1605,
+        "util_mean_pct": 16.4,
+        "util_busy_sec": 263.0,
+        "mem_max_mib": 13109.0,
+        "mem_min_mib": 2952.0,
+        "power_mean_w": 55.7,
+        "energy_wh": 24.83,
+        "busy_sec_per_video_min": 263.0
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3499,
+        "both_players_frac": 0.991,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.014,
+        "rallies": 6,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 0.9738380183690509,
+        "hits": 22,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 22
+      },
+      "finished": "2026-12-03T16:08:25+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_720p30",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 13.2,
+        "native_copy": false,
+        "size_mb": 14.7
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T16:08:40+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 50,
+          "util_mean_pct": 1.1,
+          "util_busy_sec": 0.5,
+          "mem_max_mib": 2961.0,
+          "mem_min_mib": 2955.0,
+          "power_mean_w": 32.2,
+          "energy_wh": 0.45
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            164,
+            324
+          ],
+          [
+            1034,
+            311
+          ],
+          [
+            722,
+            574
+          ],
+          [
+            169,
+            582
+          ]
+        ],
+        "owner_corners": [
+          [
+            522,
+            398
+          ],
+          [
+            759,
+            389
+          ],
+          [
+            1224,
+            616
+          ],
+          [
+            52,
+            644
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.343,
+        "court_detect_sec": 2.3,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.3,
+        "main_sec": 725.2,
+        "reencode_sec": 3.1,
+        "total_sec": 730.8,
+        "stages_sec": {
+          "tracking_shuttle": 328.1,
+          "analyzing": 383.9,
+          "visualizing": 2.1,
+          "done": 4.3
+        },
+        "total_sec_per_video_min": 730.8
+      },
+      "gpu": {
+        "samples": 726,
+        "util_mean_pct": 23.2,
+        "util_busy_sec": 168.6,
+        "mem_max_mib": 13065.0,
+        "mem_min_mib": 2955.0,
+        "power_mean_w": 63.0,
+        "energy_wh": 12.71,
+        "busy_sec_per_video_min": 168.6
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 1798,
+        "both_players_frac": 0.978,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.048,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 35,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 35
+      },
+      "finished": "2026-12-03T16:21:26+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261010092251_0014_D_720p30",
+      "source": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 357.013,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 12.9,
+        "native_copy": false,
+        "size_mb": 11.6
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T16:21:41+00:00",
+      "idle_wait": {
+        "waited_sec": 40,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 0.6,
+          "util_busy_sec": 0.3,
+          "mem_max_mib": 13061.0,
+          "mem_min_mib": 2928.0,
+          "power_mean_w": 34.6,
+          "energy_wh": 0.58
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            148,
+            339
+          ],
+          [
+            1165,
+            325
+          ],
+          [
+            1193,
+            680
+          ],
+          [
+            141,
+            696
+          ]
+        ],
+        "owner_corners": [
+          [
+            517,
+            414
+          ],
+          [
+            753,
+            422
+          ],
+          [
+            1254,
+            692
+          ],
+          [
+            14,
+            701
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.2882,
+        "court_detect_sec": 2.5,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.5,
+        "main_sec": 554.4,
+        "reencode_sec": 3.1,
+        "total_sec": 560.2,
+        "stages_sec": {
+          "tracking_shuttle": 323.0,
+          "analyzing": 215.8,
+          "visualizing": 2.1,
+          "done": 6.4
+        },
+        "total_sec_per_video_min": 560.2
+      },
+      "gpu": {
+        "samples": 556,
+        "util_mean_pct": 18.6,
+        "util_busy_sec": 103.1,
+        "mem_max_mib": 13090.0,
+        "mem_min_mib": 2954.0,
+        "power_mean_w": 62.6,
+        "energy_wh": 9.67,
+        "busy_sec_per_video_min": 103.1
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 1798,
+        "both_players_frac": 0.887,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.158,
+        "rallies": 5,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 12,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 0.9577,
+        "strokes": 12
+      },
+      "finished": "2026-12-03T16:31:41+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_Dji_20260919095739_0002_D_720p30",
+      "source": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 476.138,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 13.1,
+        "native_copy": false,
+        "size_mb": 11.9
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T16:31:55+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 0.8,
+          "util_busy_sec": 0.5,
+          "mem_max_mib": 13086.0,
+          "mem_min_mib": 2969.0,
+          "power_mean_w": 33.9,
+          "energy_wh": 0.57
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            594,
+            217
+          ],
+          [
+            1154,
+            250
+          ],
+          [
+            1091,
+            500
+          ],
+          [
+            616,
+            486
+          ]
+        ],
+        "owner_corners": [
+          [
+            492,
+            384
+          ],
+          [
+            726,
+            399
+          ],
+          [
+            1271,
+            690
+          ],
+          [
+            3,
+            704
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.443,
+        "court_detect_sec": 2.1,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.1,
+        "main_sec": 607.8,
+        "reencode_sec": 3.2,
+        "total_sec": 613.4,
+        "stages_sec": {
+          "tracking_shuttle": 321.9,
+          "analyzing": 272.5,
+          "encoding": 2.1,
+          "done": 4.2
+        },
+        "total_sec_per_video_min": 613.4
+      },
+      "gpu": {
+        "samples": 609,
+        "util_mean_pct": 20.4,
+        "util_busy_sec": 124.1,
+        "mem_max_mib": 13114.0,
+        "mem_min_mib": 2975.0,
+        "power_mean_w": 62.9,
+        "energy_wh": 10.63,
+        "busy_sec_per_video_min": 124.1
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 1751,
+        "both_players_frac": 0.975,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.03,
+        "rallies": 2,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 0.9738598442714127,
+        "hits": 20,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 20
+      },
+      "finished": "2026-12-03T16:42:44+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_2160p",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 60.043,
+        "codec": "hevc",
+        "rotation": 0,
+        "transcode_sec": 0.1,
+        "native_copy": true,
+        "size_mb": 42.8
+      },
+      "start_sec": 60.0,
+      "height": 2160,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T16:42:48+00:00",
+      "idle_wait": {
+        "waited_sec": 45,
+        "baseline": {
+          "samples": 49,
+          "util_mean_pct": 1.2,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 3004.0,
+          "mem_min_mib": 2998.0,
+          "power_mean_w": 32.1,
+          "energy_wh": 0.44
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            465,
+            1086
+          ],
+          [
+            3488,
+            1002
+          ],
+          [
+            3299,
+            1938
+          ],
+          [
+            1475,
+            1938
+          ]
+        ],
+        "owner_corners": [
+          [
+            1566,
+            1195
+          ],
+          [
+            2278,
+            1169
+          ],
+          [
+            3674,
+            1848
+          ],
+          [
+            158,
+            1933
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.2989,
+        "court_detect_sec": 12.2,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 12.2,
+        "main_sec": 4362.9,
+        "reencode_sec": 33.0,
+        "total_sec": 4408.2,
+        "stages_sec": {
+          "calibrating_court_view": 8.7,
+          "tracking_shuttle": 3419.3,
+          "analyzing": 919.3,
+          "visualizing": 2.1,
+          "done": 6.4
+        },
+        "total_sec_per_video_min": 4405.1
+      },
+      "gpu": {
+        "samples": 4378,
+        "util_mean_pct": 9.5,
+        "util_busy_sec": 417.7,
+        "mem_max_mib": 13174.0,
+        "mem_min_mib": 2997.0,
+        "power_mean_w": 43.3,
+        "energy_wh": 52.62,
+        "busy_sec_per_video_min": 417.4
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-ollama-1": 24.84
+      },
+      "usability": {
+        "frames": 3595,
+        "both_players_frac": 0.916,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.932,
+        "rallies": 7,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 31,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 0.9987,
+        "strokes": 31
+      },
+      "finished": "2026-12-03T17:57:02+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261010092251_0014_D_2160p",
+      "source": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 357.013,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 60.043,
+        "codec": "hevc",
+        "rotation": 0,
+        "transcode_sec": 0.1,
+        "native_copy": true,
+        "size_mb": 35.9
+      },
+      "start_sec": 60.0,
+      "height": 2160,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T17:57:04+00:00",
+      "idle_wait": {
+        "waited_sec": 15,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 1.0,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 13126.0,
+          "mem_min_mib": 3015.0,
+          "power_mean_w": 32.9,
+          "energy_wh": 0.55
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            451,
+            393
+          ],
+          [
+            2446,
+            333
+          ],
+          [
+            3466,
+            1479
+          ],
+          [
+            497,
+            1524
+          ]
+        ],
+        "owner_corners": [
+          [
+            1553,
+            1242
+          ],
+          [
+            2261,
+            1268
+          ],
+          [
+            3763,
+            2078
+          ],
+          [
+            43,
+            2104
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.3157,
+        "court_detect_sec": 12.4,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 12.4,
+        "main_sec": 4066.2,
+        "reencode_sec": 31.4,
+        "total_sec": 4110.2,
+        "stages_sec": {
+          "calibrating_court_view": 8.7,
+          "tracking_shuttle": 3403.0,
+          "analyzing": 639.3,
+          "encoding": 2.1,
+          "done": 6.4
+        },
+        "total_sec_per_video_min": 4107.2
+      },
+      "gpu": {
+        "samples": 4082,
+        "util_mean_pct": 8.1,
+        "util_busy_sec": 330.2,
+        "mem_max_mib": 13213.0,
+        "mem_min_mib": 3024.0,
+        "power_mean_w": 41.6,
+        "energy_wh": 47.16,
+        "busy_sec_per_video_min": 330.0
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-ollama-1": 21.43
+      },
+      "usability": {
+        "frames": 3595,
+        "both_players_frac": 0.926,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.167,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 31,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 0.9416,
+        "strokes": 31
+      },
+      "finished": "2026-12-03T19:05:50+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_Dji_20260919095739_0002_D_2160p",
+      "source": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 476.138,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 60.043,
+        "codec": "hevc",
+        "rotation": 0,
+        "transcode_sec": 0.1,
+        "native_copy": true,
+        "size_mb": 34.8
+      },
+      "start_sec": 60.0,
+      "height": 2160,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T19:05:53+00:00",
+      "idle_wait": {
+        "waited_sec": 20,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 1.0,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 13168.0,
+          "mem_min_mib": 3066.0,
+          "power_mean_w": 33.7,
+          "energy_wh": 0.56
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            2389,
+            672
+          ],
+          [
+            3498,
+            738
+          ],
+          [
+            3470,
+            1506
+          ],
+          [
+            1507,
+            1446
+          ]
+        ],
+        "owner_corners": [
+          [
+            1476,
+            1152
+          ],
+          [
+            2180,
+            1199
+          ],
+          [
+            3814,
+            2070
+          ],
+          [
+            9,
+            2112
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.3721,
+        "court_detect_sec": 11.8,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 11.8,
+        "main_sec": 4179.5,
+        "reencode_sec": 32.5,
+        "total_sec": 4224.0,
+        "stages_sec": {
+          "calibrating_court_view": 8.7,
+          "tracking_shuttle": 3405.0,
+          "analyzing": 751.2,
+          "visualizing": 2.1,
+          "done": 5.6
+        },
+        "total_sec_per_video_min": 4220.9
+      },
+      "gpu": {
+        "samples": 4194,
+        "util_mean_pct": 8.9,
+        "util_busy_sec": 374.9,
+        "mem_max_mib": 13245.0,
+        "mem_min_mib": 3079.0,
+        "power_mean_w": 41.8,
+        "energy_wh": 48.66,
+        "busy_sec_per_video_min": 374.6
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-ollama-1": 25.45
+      },
+      "usability": {
+        "frames": 3501,
+        "both_players_frac": 0.979,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.011,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 0.9738525730180807,
+        "hits": 19,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 19
+      },
+      "finished": "2026-12-03T20:16:37+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_720p_nonoverlap",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 14.5,
+        "native_copy": false,
+        "size_mb": 15.0
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "nonoverlap"
+      },
+      "started": "2026-12-03T20:16:53+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 51,
+          "util_mean_pct": 1.7,
+          "util_busy_sec": 0.8,
+          "mem_max_mib": 3090.0,
+          "mem_min_mib": 3080.0,
+          "power_mean_w": 32.6,
+          "energy_wh": 0.46
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            180,
+            407
+          ],
+          [
+            1047,
+            369
+          ],
+          [
+            1116,
+            631
+          ],
+          [
+            229,
+            644
+          ]
+        ],
+        "owner_corners": [
+          [
+            522,
+            398
+          ],
+          [
+            759,
+            389
+          ],
+          [
+            1224,
+            616
+          ],
+          [
+            52,
+            644
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.233,
+        "court_detect_sec": 2.2,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.2,
+        "main_sec": 877.5,
+        "reencode_sec": 4.9,
+        "total_sec": 884.8,
+        "stages_sec": {
+          "tracking_shuttle": 125.7,
+          "analyzing": 734.3,
+          "visualizing": 2.1,
+          "encoding": 2.1,
+          "done": 6.3
+        },
+        "total_sec_per_video_min": 884.7
+      },
+      "gpu": {
+        "samples": 879,
+        "util_mean_pct": 31.4,
+        "util_busy_sec": 275.9,
+        "mem_max_mib": 13236.0,
+        "mem_min_mib": 3079.0,
+        "power_mean_w": 68.2,
+        "energy_wh": 16.66,
+        "busy_sec_per_video_min": 275.9
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.978,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.042,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 39,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 39
+      },
+      "finished": "2026-12-03T20:32:13+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_720p_yolo-pose",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 59.94,
+        "duration_sec": 60.01,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 13.1,
+        "native_copy": false,
+        "size_mb": 15.0
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": null,
+      "options": {
+        "pose_family": "yolo-pose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "weight"
+      },
+      "started": "2026-12-03T20:32:29+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 50,
+          "util_mean_pct": 1.5,
+          "util_busy_sec": 0.8,
+          "mem_max_mib": 3090.0,
+          "mem_min_mib": 3079.0,
+          "power_mean_w": 32.2,
+          "energy_wh": 0.45
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            180,
+            407
+          ],
+          [
+            1047,
+            369
+          ],
+          [
+            1116,
+            631
+          ],
+          [
+            229,
+            644
+          ]
+        ],
+        "owner_corners": [
+          [
+            522,
+            398
+          ],
+          [
+            759,
+            389
+          ],
+          [
+            1224,
+            616
+          ],
+          [
+            52,
+            644
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.233,
+        "court_detect_sec": 2.2,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.2,
+        "main_sec": 787.5,
+        "reencode_sec": 4.9,
+        "total_sec": 794.8,
+        "stages_sec": {
+          "tracking_shuttle": 618.3,
+          "analyzing": 156.2,
+          "visualizing": 2.1,
+          "done": 4.2
+        },
+        "total_sec_per_video_min": 794.7
+      },
+      "gpu": {
+        "samples": 789,
+        "util_mean_pct": 13.8,
+        "util_busy_sec": 109.1,
+        "mem_max_mib": 13566.0,
+        "mem_min_mib": 3079.0,
+        "power_mean_w": 53.0,
+        "energy_wh": 11.62,
+        "busy_sec_per_video_min": 109.1
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 3593,
+        "both_players_frac": 0.172,
+        "any_player_frac": 0.648,
+        "shuttle_yolo_frac": 0.042,
+        "rallies": 4,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 30,
+        "hit_source": "contact_rule",
+        "shuttle_coverage_in_play": 0.9943,
+        "strokes": 30
+      },
+      "finished": "2026-12-03T20:46:19+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261024090907_0003_D_720p30_nonoverlap",
+      "source": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 308.522,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 12.9,
+        "native_copy": false,
+        "size_mb": 14.7
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "nonoverlap"
+      },
+      "started": "2026-12-03T20:47:40+00:00",
+      "idle_wait": {
+        "waited_sec": 35,
+        "baseline": {
+          "samples": 50,
+          "util_mean_pct": 0.9,
+          "util_busy_sec": 0.4,
+          "mem_max_mib": 3083.0,
+          "mem_min_mib": 3062.0,
+          "power_mean_w": 32.5,
+          "energy_wh": 0.45
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            164,
+            324
+          ],
+          [
+            1034,
+            311
+          ],
+          [
+            722,
+            574
+          ],
+          [
+            169,
+            582
+          ]
+        ],
+        "owner_corners": [
+          [
+            522,
+            398
+          ],
+          [
+            759,
+            389
+          ],
+          [
+            1224,
+            616
+          ],
+          [
+            52,
+            644
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.343,
+        "court_detect_sec": 2.2,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.2,
+        "main_sec": 481.4,
+        "reencode_sec": 3.1,
+        "total_sec": 486.9,
+        "stages_sec": {
+          "tracking_shuttle": 88.4,
+          "analyzing": 379.6,
+          "encoding": 2.1,
+          "done": 4.3
+        },
+        "total_sec_per_video_min": 486.9
+      },
+      "gpu": {
+        "samples": 483,
+        "util_mean_pct": 29.9,
+        "util_busy_sec": 144.5,
+        "mem_max_mib": 13207.0,
+        "mem_min_mib": 3062.0,
+        "power_mean_w": 67.2,
+        "energy_wh": 9.02,
+        "busy_sec_per_video_min": 144.5
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 1798,
+        "both_players_frac": 0.978,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.048,
+        "rallies": 3,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 35,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 35
+      },
+      "finished": "2026-12-03T20:56:22+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_DJI_20261010092251_0014_D_720p30_nonoverlap",
+      "source": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 357.013,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 12.3,
+        "native_copy": false,
+        "size_mb": 11.6
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "nonoverlap"
+      },
+      "started": "2026-12-03T20:56:36+00:00",
+      "idle_wait": {
+        "waited_sec": 40,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 0.9,
+          "util_busy_sec": 0.6,
+          "mem_max_mib": 13189.0,
+          "mem_min_mib": 3082.0,
+          "power_mean_w": 32.4,
+          "energy_wh": 0.54
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            148,
+            339
+          ],
+          [
+            1165,
+            325
+          ],
+          [
+            1193,
+            680
+          ],
+          [
+            141,
+            696
+          ]
+        ],
+        "owner_corners": [
+          [
+            517,
+            414
+          ],
+          [
+            753,
+            422
+          ],
+          [
+            1254,
+            692
+          ],
+          [
+            14,
+            701
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.2882,
+        "court_detect_sec": 2.5,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.5,
+        "main_sec": 314.0,
+        "reencode_sec": 3.0,
+        "total_sec": 319.7,
+        "stages_sec": {
+          "tracking_shuttle": 84.2,
+          "analyzing": 219.2,
+          "encoding": 2.2,
+          "done": 2.0
+        },
+        "total_sec_per_video_min": 319.7
+      },
+      "gpu": {
+        "samples": 317,
+        "util_mean_pct": 26.1,
+        "util_busy_sec": 82.9,
+        "mem_max_mib": 13238.0,
+        "mem_min_mib": 3079.0,
+        "power_mean_w": 67.7,
+        "energy_wh": 5.96,
+        "busy_sec_per_video_min": 82.9
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {
+        "ai-content-platform-comfy-1": 24.84
+      },
+      "usability": {
+        "frames": 1798,
+        "both_players_frac": 0.887,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.158,
+        "rallies": 5,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 1.0,
+        "hits": 27,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 27
+      },
+      "finished": "2026-12-03T21:02:35+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    },
+    {
+      "kind": "run",
+      "label": "p0_Dji_20260919095739_0002_D_720p30_nonoverlap",
+      "source": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+      "source_info": {
+        "width": 3840,
+        "height": 2160,
+        "fps": 59.94,
+        "duration_sec": 476.138,
+        "codec": "hevc",
+        "rotation": 0
+      },
+      "clip": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "duration_sec": 60.0,
+        "codec": "h264",
+        "rotation": 0,
+        "transcode_sec": 12.4,
+        "native_copy": false,
+        "size_mb": 11.9
+      },
+      "start_sec": 60.0,
+      "height": 720,
+      "fps_override": 30.0,
+      "options": {
+        "pose_family": "rtmpose",
+        "quality": "accurate",
+        "match_format": "singles",
+        "technique": true,
+        "court": "owner",
+        "tracknet_mode": "nonoverlap"
+      },
+      "started": "2026-12-03T21:02:49+00:00",
+      "idle_wait": {
+        "waited_sec": 40,
+        "baseline": {
+          "samples": 60,
+          "util_mean_pct": 0.7,
+          "util_busy_sec": 0.4,
+          "mem_max_mib": 13181.0,
+          "mem_min_mib": 3079.0,
+          "power_mean_w": 33.9,
+          "energy_wh": 0.56
+        },
+        "app_slots": {
+          "running": 0,
+          "queued": 0
+        }
+      },
+      "court": {
+        "auto_success": true,
+        "auto_corners": [
+          [
+            594,
+            217
+          ],
+          [
+            1154,
+            250
+          ],
+          [
+            1091,
+            500
+          ],
+          [
+            616,
+            486
+          ]
+        ],
+        "owner_corners": [
+          [
+            492,
+            384
+          ],
+          [
+            726,
+            399
+          ],
+          [
+            1271,
+            690
+          ],
+          [
+            3,
+            704
+          ]
+        ],
+        "auto_vs_owner_err_diag": 0.443,
+        "court_detect_sec": 2.1,
+        "used": "owner"
+      },
+      "main_exit": 0,
+      "timing": {
+        "court_detect_sec": 2.1,
+        "main_sec": 368.0,
+        "reencode_sec": 3.2,
+        "total_sec": 373.5,
+        "stages_sec": {
+          "tracking_shuttle": 84.0,
+          "analyzing": 270.7,
+          "encoding": 2.1,
+          "done": 4.2
+        },
+        "total_sec_per_video_min": 373.5
+      },
+      "gpu": {
+        "samples": 371,
+        "util_mean_pct": 27.6,
+        "util_busy_sec": 102.3,
+        "mem_max_mib": 13196.0,
+        "mem_min_mib": 3080.0,
+        "power_mean_w": 67.0,
+        "energy_wh": 6.9,
+        "busy_sec_per_video_min": 102.3
+      },
+      "app_slots_during": {
+        "max_running": 0,
+        "max_queued": 0
+      },
+      "other_containers_max_cpu": {},
+      "usability": {
+        "frames": 1751,
+        "both_players_frac": 0.975,
+        "any_player_frac": 1.0,
+        "shuttle_yolo_frac": 0.03,
+        "rallies": 2,
+        "rally_signal": "swing",
+        "rally_degraded": false,
+        "court_view_pass_frac": 0.9738598442714127,
+        "hits": 28,
+        "hit_source": "learned",
+        "shuttle_coverage_in_play": 1.0,
+        "strokes": 28
+      },
+      "finished": "2026-12-03T21:09:43+00:00",
+      "host": {
+        "gpu": "NVIDIA GeForce RTX 4090, 617.14, 24564 MiB",
+        "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+        "os": "Windows-11-10.0.26300-SP0",
+        "logical_cpus": 32,
+        "script_commit": "e836c05",
+        "container": "kestrel",
+        "container_image": "kestrel:gpu sha256:c48a236cd1fb06744a2b52a7e713472a37f62c59cda2ba70a3e2fda9113d8533",
+        "container_cpus": "32"
+      }
+    }
+  ]
+}
