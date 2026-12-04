@@ -80,6 +80,10 @@ New package `badminton_analysis/auth/`.
 5. **Plan flag**: `auth/flags.py` `is_enabled`; strategy queueing on job completion checks
    `is_enabled('strategy_report', uploader)`; the strategy regenerate route returns 403 `reason: plan` when off.
    Tests: `tests/test_auth_flags.py`.
+   Carry-overs from the PR 1 review: (a) compare ids case-insensitively (Windows folders ignore case) and make routes
+   use `g.match_id` (the cleaned id) instead of re-reading the URL; (b) record each job's match stem when it is
+   queued and look it up, instead of parsing `posture_` / `strategy_` prefixes from the id (a video named
+   `posture_x.mp4` has the match job id `posture_x`, which `job_target` reads as match `x`).
 6. **Admin-only labels and models**: policy levels from spec 5.2 (already declared in PR 1; tests added here with a
    non-admin account).
 7. **UI**: profile switcher in the top bar (`shell/topbar.js`), "Add a child" form, upload asks which profile,

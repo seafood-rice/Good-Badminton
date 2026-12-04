@@ -427,7 +427,7 @@ Expect `True` and `CUDAExecutionProvider` in the output.
 - Reuse existing folders: set `GB_STATE_DIR=/path/to/dir` in a `.env` file and `videos/ outputs/ data/ weights/` are mounted from there (default: the repo folder).
 - The GPU image uses CUDA 12.1 PyTorch and `onnxruntime-gpu==1.20.2` (1.20.1 has no Python 3.12 wheel; otherwise the same recipe as the GPU section above); the CPU image uses the CPU pins from `requirements.txt`, which is left unchanged.
 - The container runs as root to avoid bind-mount permission problems on Windows and Docker Desktop; on Linux hosts, files created in `outputs/` are owned by root.
-- The server listens on all interfaces and has no authentication. Only expose port 5050 on a trusted network.
+- The server listens on all interfaces. Every route except the sign-in page needs a signed-in session (an emailed link; the owner creates accounts). First run: `python -m badminton_analysis.auth.migrate --owner-email <your email>`; see the [pilot accounts runbook](docs/runbooks/pilot-accounts.md).
 
 ### Match strategy report (Docker and Ollama)
 
