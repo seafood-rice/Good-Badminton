@@ -1,0 +1,1805 @@
+{
+ "records": [
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010090046_0010_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 228.714,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     394,
+     198
+    ],
+    [
+     1616,
+     198
+    ],
+    [
+     1580,
+     973
+    ],
+    [
+     769,
+     985
+    ]
+   ],
+   "owner_corners": [
+    [
+     766,
+     544
+    ],
+    [
+     1118,
+     548
+    ],
+    [
+     1913,
+     1041
+    ],
+    [
+     4,
+     1045
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3483,
+   "frame": "cand_09.png",
+   "sec": 4.0,
+   "at": "2026-12-03T12:56:14+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010090046_0010_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010090046_0010_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 228.714,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     347,
+     26
+    ],
+    [
+     717,
+     26
+    ],
+    [
+     717,
+     246
+    ],
+    [
+     442,
+     246
+    ]
+   ],
+   "owner_corners": [
+    [
+     340,
+     241
+    ],
+    [
+     497,
+     243
+    ],
+    [
+     851,
+     462
+    ],
+    [
+     2,
+     464
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.5012,
+   "frame": "cand_09.png",
+   "sec": 2.8,
+   "at": "2026-12-03T12:56:31+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010090046_0010_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010090508_0011_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 275.712,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     901,
+     589
+    ],
+    [
+     1868,
+     663
+    ],
+    [
+     1836,
+     1032
+    ],
+    [
+     437,
+     981
+    ]
+   ],
+   "owner_corners": [
+    [
+     800,
+     503
+    ],
+    [
+     1154,
+     529
+    ],
+    [
+     1830,
+     983
+    ],
+    [
+     55,
+     919
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3298,
+   "frame": "cand_04.png",
+   "sec": 3.5,
+   "at": "2026-12-03T12:56:55+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010090508_0011_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010090508_0011_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 275.712,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     430,
+     288
+    ],
+    [
+     827,
+     242
+    ],
+    [
+     827,
+     436
+    ],
+    [
+     419,
+     424
+    ]
+   ],
+   "owner_corners": [
+    [
+     355,
+     223
+    ],
+    [
+     513,
+     235
+    ],
+    [
+     814,
+     436
+    ],
+    [
+     24,
+     408
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4035,
+   "frame": "cand_04.png",
+   "sec": 2.5,
+   "at": "2026-12-03T12:57:12+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010090508_0011_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 357.013,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     241,
+     132
+    ],
+    [
+     1203,
+     118
+    ],
+    [
+     1736,
+     618
+    ],
+    [
+     252,
+     618
+    ]
+   ],
+   "owner_corners": [
+    [
+     776,
+     621
+    ],
+    [
+     1130,
+     634
+    ],
+    [
+     1881,
+     1039
+    ],
+    [
+     21,
+     1052
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.329,
+   "frame": "cand_09.png",
+   "sec": 3.9,
+   "at": "2026-12-03T12:57:36+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010092251_0014_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010092251_0014_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 357.013,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     106,
+     136
+    ],
+    [
+     593,
+     107
+    ],
+    [
+     608,
+     458
+    ],
+    [
+     100,
+     465
+    ]
+   ],
+   "owner_corners": [
+    [
+     345,
+     276
+    ],
+    [
+     502,
+     281
+    ],
+    [
+     836,
+     461
+    ],
+    [
+     9,
+     467
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2827,
+   "frame": "cand_09.png",
+   "sec": 2.9,
+   "at": "2026-12-03T12:57:53+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010092251_0014_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010092944_0015_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 367.957,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     752,
+     291
+    ],
+    [
+     1248,
+     336
+    ],
+    [
+     1248,
+     954
+    ],
+    [
+     768,
+     940
+    ]
+   ],
+   "owner_corners": [
+    [
+     759,
+     595
+    ],
+    [
+     1145,
+     610
+    ],
+    [
+     1898,
+     1052
+    ],
+    [
+     10,
+     1013
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3457,
+   "frame": "cand_04.png",
+   "sec": 3.1,
+   "at": "2026-12-03T12:58:16+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010092944_0015_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261010092944_0015_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 367.957,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     123,
+     37
+    ],
+    [
+     831,
+     17
+    ],
+    [
+     825,
+     285
+    ],
+    [
+     70,
+     263
+    ]
+   ],
+   "owner_corners": [
+    [
+     337,
+     264
+    ],
+    [
+     509,
+     271
+    ],
+    [
+     844,
+     467
+    ],
+    [
+     4,
+     450
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4186,
+   "frame": "cand_03.png",
+   "sec": 2.2,
+   "at": "2026-12-03T12:58:32+00:00",
+   "preview": "<scratch>/work/court_DJI_20261010092944_0015_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 308.522,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     218,
+     486
+    ],
+    [
+     1749,
+     463
+    ],
+    [
+     1662,
+     930
+    ],
+    [
+     325,
+     913
+    ]
+   ],
+   "owner_corners": [
+    [
+     783,
+     597
+    ],
+    [
+     1139,
+     584
+    ],
+    [
+     1837,
+     924
+    ],
+    [
+     79,
+     966
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2823,
+   "frame": "cand_06.png",
+   "sec": 3.0,
+   "at": "2026-12-03T12:58:57+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024090907_0003_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024090907_0003_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 308.522,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     83,
+     216
+    ],
+    [
+     780,
+     205
+    ],
+    [
+     731,
+     421
+    ],
+    [
+     151,
+     429
+    ]
+   ],
+   "owner_corners": [
+    [
+     348,
+     265
+    ],
+    [
+     506,
+     259
+    ],
+    [
+     817,
+     410
+    ],
+    [
+     35,
+     429
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2851,
+   "frame": "cand_05.png",
+   "sec": 2.2,
+   "at": "2026-12-03T12:59:16+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024090907_0003_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024091506_0004_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 400.725,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     845,
+     576
+    ],
+    [
+     1197,
+     572
+    ],
+    [
+     1879,
+     958
+    ],
+    [
+     166,
+     900
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_08.png",
+   "sec": 2.9,
+   "at": "2026-12-03T12:59:30+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024091506_0004_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024091506_0004_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 400.725,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     169,
+     232
+    ],
+    [
+     787,
+     214
+    ],
+    [
+     513,
+     445
+    ],
+    [
+     26,
+     352
+    ]
+   ],
+   "owner_corners": [
+    [
+     375,
+     256
+    ],
+    [
+     532,
+     254
+    ],
+    [
+     835,
+     425
+    ],
+    [
+     74,
+     400
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3293,
+   "frame": "cand_07.png",
+   "sec": 2.2,
+   "at": "2026-12-03T12:59:40+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024091506_0004_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024092943_0009_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 397.418,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     772,
+     601
+    ],
+    [
+     1069,
+     625
+    ],
+    [
+     1843,
+     1064
+    ],
+    [
+     4,
+     1015
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_09.png",
+   "sec": 3.0,
+   "at": "2026-12-03T13:00:10+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024092943_0009_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024092943_0009_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 397.418,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     118,
+     254
+    ],
+    [
+     705,
+     254
+    ],
+    [
+     733,
+     423
+    ],
+    [
+     273,
+     410
+    ]
+   ],
+   "owner_corners": [
+    [
+     343,
+     267
+    ],
+    [
+     475,
+     277
+    ],
+    [
+     819,
+     473
+    ],
+    [
+     2,
+     451
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2798,
+   "frame": "cand_03.png",
+   "sec": 2.2,
+   "at": "2026-12-03T13:00:35+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024092943_0009_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024093729_0010_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 312.0,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     117,
+     486
+    ],
+    [
+     1680,
+     534
+    ],
+    [
+     1591,
+     915
+    ],
+    [
+     608,
+     900
+    ]
+   ],
+   "owner_corners": [
+    [
+     746,
+     604
+    ],
+    [
+     1113,
+     629
+    ],
+    [
+     1888,
+     998
+    ],
+    [
+     17,
+     1000
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2905,
+   "frame": "cand_00.png",
+   "sec": 3.1,
+   "at": "2026-12-03T13:00:58+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024093729_0010_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/DJI_20261024093729_0010_D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 312.0,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     222,
+     220
+    ],
+    [
+     433,
+     226
+    ],
+    [
+     361,
+     400
+    ],
+    [
+     14,
+     396
+    ]
+   ],
+   "owner_corners": [
+    [
+     332,
+     268
+    ],
+    [
+     495,
+     279
+    ],
+    [
+     839,
+     443
+    ],
+    [
+     7,
+     444
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4899,
+   "frame": "cand_03.png",
+   "sec": 2.1,
+   "at": "2026-12-03T13:01:15+00:00",
+   "preview": "<scratch>/work/court_DJI_20261024093729_0010_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260718103918 0007 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 113.258,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     764,
+     633
+    ],
+    [
+     1162,
+     640
+    ],
+    [
+     1879,
+     1067
+    ],
+    [
+     0,
+     1015
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_00.png",
+   "sec": 3.2,
+   "at": "2026-12-03T13:01:37+00:00",
+   "preview": "<scratch>/work/court_Dji_20260718103918_0007_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260718103918 0007 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 113.258,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     242,
+     221
+    ],
+    [
+     686,
+     241
+    ],
+    [
+     784,
+     389
+    ],
+    [
+     102,
+     419
+    ]
+   ],
+   "owner_corners": [
+    [
+     339,
+     281
+    ],
+    [
+     517,
+     284
+    ],
+    [
+     835,
+     474
+    ],
+    [
+     0,
+     451
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.178,
+   "frame": "cand_08.png",
+   "sec": 2.2,
+   "at": "2026-12-03T13:01:55+00:00",
+   "preview": "<scratch>/work/court_Dji_20260718103918_0007_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260718111111 0010 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 287.552,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     115,
+     285
+    ],
+    [
+     1269,
+     285
+    ],
+    [
+     812,
+     670
+    ],
+    [
+     92,
+     552
+    ]
+   ],
+   "owner_corners": [
+    [
+     847,
+     559
+    ],
+    [
+     1194,
+     561
+    ],
+    [
+     1911,
+     1030
+    ],
+    [
+     109,
+     998
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.525,
+   "frame": "cand_02.png",
+   "sec": 3.3,
+   "at": "2026-12-03T13:02:17+00:00",
+   "preview": "<scratch>/work/court_Dji_20260718111111_0010_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260718111111 0010 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 287.552,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     376,
+     248
+    ],
+    [
+     531,
+     249
+    ],
+    [
+     850,
+     458
+    ],
+    [
+     48,
+     443
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_01.png",
+   "sec": 2.3,
+   "at": "2026-12-03T13:02:33+00:00",
+   "preview": "<scratch>/work/court_Dji_20260718111111_0010_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260801121114 0001 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 665.237,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     1008,
+     222
+    ],
+    [
+     1495,
+     193
+    ],
+    [
+     1395,
+     991
+    ],
+    [
+     972,
+     948
+    ]
+   ],
+   "owner_corners": [
+    [
+     774,
+     569
+    ],
+    [
+     1171,
+     582
+    ],
+    [
+     1856,
+     1073
+    ],
+    [
+     6,
+     987
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4389,
+   "frame": "cand_09.png",
+   "sec": 2.8,
+   "at": "2026-12-03T13:02:48+00:00",
+   "preview": "<scratch>/work/court_Dji_20260801121114_0001_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260801121114 0001 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 665.237,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     478,
+     127
+    ],
+    [
+     657,
+     135
+    ],
+    [
+     626,
+     438
+    ],
+    [
+     386,
+     414
+    ]
+   ],
+   "owner_corners": [
+    [
+     344,
+     253
+    ],
+    [
+     520,
+     258
+    ],
+    [
+     825,
+     476
+    ],
+    [
+     2,
+     438
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3927,
+   "frame": "cand_09.png",
+   "sec": 2.2,
+   "at": "2026-12-03T13:03:01+00:00",
+   "preview": "<scratch>/work/court_Dji_20260801121114_0001_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 476.138,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     659,
+     310
+    ],
+    [
+     1760,
+     376
+    ],
+    [
+     1767,
+     753
+    ],
+    [
+     1112,
+     735
+    ]
+   ],
+   "owner_corners": [
+    [
+     738,
+     576
+    ],
+    [
+     1090,
+     599
+    ],
+    [
+     1907,
+     1035
+    ],
+    [
+     4,
+     1056
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.5237,
+   "frame": "cand_05.png",
+   "sec": 3.3,
+   "at": "2026-12-03T13:03:22+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919095739_0002_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919095739 0002 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 476.138,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     383,
+     140
+    ],
+    [
+     627,
+     155
+    ],
+    [
+     624,
+     330
+    ],
+    [
+     301,
+     320
+    ]
+   ],
+   "owner_corners": [
+    [
+     328,
+     256
+    ],
+    [
+     484,
+     266
+    ],
+    [
+     848,
+     460
+    ],
+    [
+     2,
+     469
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.341,
+   "frame": "cand_05.png",
+   "sec": 2.4,
+   "at": "2026-12-03T13:03:39+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919095739_0002_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919100627 0004 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 560.0,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     682,
+     574
+    ],
+    [
+     1056,
+     589
+    ],
+    [
+     1758,
+     1009
+    ],
+    [
+     2,
+     994
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_03.png",
+   "sec": 3.2,
+   "at": "2026-12-03T13:04:04+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919100627_0004_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919100627 0004 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 560.0,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     45,
+     22
+    ],
+    [
+     405,
+     44
+    ],
+    [
+     386,
+     257
+    ],
+    [
+     18,
+     252
+    ]
+   ],
+   "owner_corners": [
+    [
+     303,
+     255
+    ],
+    [
+     469,
+     261
+    ],
+    [
+     781,
+     448
+    ],
+    [
+     0,
+     442
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4479,
+   "frame": "cand_04.png",
+   "sec": 2.3,
+   "at": "2026-12-03T13:04:23+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919100627_0004_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919104815 0005 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 738.816,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     129,
+     402
+    ],
+    [
+     807,
+     402
+    ],
+    [
+     1335,
+     898
+    ],
+    [
+     311,
+     943
+    ]
+   ],
+   "owner_corners": [
+    [
+     699,
+     578
+    ],
+    [
+     1047,
+     576
+    ],
+    [
+     1672,
+     1017
+    ],
+    [
+     6,
+     977
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2708,
+   "frame": "cand_01.png",
+   "sec": 4.2,
+   "at": "2026-12-03T13:04:49+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919104815_0005_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919104815 0005 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 738.816,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     41,
+     40
+    ],
+    [
+     186,
+     42
+    ],
+    [
+     593,
+     400
+    ],
+    [
+     137,
+     420
+    ]
+   ],
+   "owner_corners": [
+    [
+     311,
+     256
+    ],
+    [
+     465,
+     256
+    ],
+    [
+     743,
+     452
+    ],
+    [
+     2,
+     434
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.3589,
+   "frame": "cand_01.png",
+   "sec": 3.2,
+   "at": "2026-12-03T13:05:09+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919104815_0005_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919111119 0007 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 678.997,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     85,
+     213
+    ],
+    [
+     1870,
+     133
+    ],
+    [
+     1870,
+     708
+    ],
+    [
+     85,
+     603
+    ]
+   ],
+   "owner_corners": [
+    [
+     781,
+     635
+    ],
+    [
+     1143,
+     633
+    ],
+    [
+     1909,
+     1045
+    ],
+    [
+     19,
+     1064
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.4005,
+   "frame": "cand_06.png",
+   "sec": 4.8,
+   "at": "2026-12-03T13:05:38+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919111119_0007_D_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/Dji 20260919111119 0007 D.mp4",
+   "source_info": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "duration_sec": 678.997,
+    "codec": "hevc",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": [
+    [
+     347,
+     282
+    ],
+    [
+     508,
+     281
+    ],
+    [
+     849,
+     464
+    ],
+    [
+     8,
+     473
+    ]
+   ],
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_01.png",
+   "sec": 2.6,
+   "at": "2026-12-03T13:05:59+00:00",
+   "preview": "<scratch>/work/court_Dji_20260919111119_0007_D_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/IMG_1270.mov",
+   "source_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0,
+    "duration_sec": 46.1,
+    "codec": "h264",
+    "rotation": -90
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_08.png",
+   "sec": 3.1,
+   "at": "2026-12-03T13:06:08+00:00",
+   "preview": "<scratch>/work/court_IMG_1270_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/IMG_1270.mov",
+   "source_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0,
+    "duration_sec": 46.1,
+    "codec": "h264",
+    "rotation": -90
+   },
+   "height": 480,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_07.png",
+   "sec": 2.1,
+   "at": "2026-12-03T13:06:15+00:00",
+   "preview": "<scratch>/work/court_IMG_1270_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/IMG_9691.MOV",
+   "source_info": {
+    "width": 2160,
+    "height": 3840,
+    "fps": 30.0,
+    "duration_sec": 6.8,
+    "codec": "h264",
+    "rotation": -90
+   },
+   "height": 1080,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_00.png",
+   "sec": 3.0,
+   "at": "2026-12-03T13:06:27+00:00",
+   "preview": "<scratch>/work/court_IMG_9691_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/IMG_9691.MOV",
+   "source_info": {
+    "width": 2160,
+    "height": 3840,
+    "fps": 30.0,
+    "duration_sec": 6.8,
+    "codec": "h264",
+    "rotation": -90
+   },
+   "height": 480,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_00.png",
+   "sec": 2.3,
+   "at": "2026-12-03T13:06:36+00:00",
+   "preview": "<scratch>/work/court_IMG_9691_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/YTDown.com_YouTube_Nice-Angle-4K60FPS-Viktor-Axelsen-vs-Kod_Media_HhrFqbM-x4Q_001_1080p.mp4",
+   "source_info": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60.0,
+    "duration_sec": 1068.141,
+    "codec": "h264",
+    "rotation": 0
+   },
+   "height": 1080,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     314,
+     331
+    ],
+    [
+     1456,
+     448
+    ],
+    [
+     1784,
+     952
+    ],
+    [
+     179,
+     928
+    ]
+   ],
+   "owner_corners": [
+    [
+     437,
+     625
+    ],
+    [
+     1374,
+     623
+    ],
+    [
+     1916,
+     998
+    ],
+    [
+     17,
+     1028
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.1447,
+   "frame": "cand_08.png",
+   "sec": 3.4,
+   "at": "2026-12-03T13:06:47+00:00",
+   "preview": "<scratch>/work/court_YTDown.com_YouTube_Nice-Angle-4K60FPS-Vi_1080p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/YTDown.com_YouTube_Nice-Angle-4K60FPS-Viktor-Axelsen-vs-Kod_Media_HhrFqbM-x4Q_001_1080p.mp4",
+   "source_info": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60.0,
+    "duration_sec": 1068.141,
+    "codec": "h264",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     53,
+     142
+    ],
+    [
+     835,
+     166
+    ],
+    [
+     781,
+     423
+    ],
+    [
+     288,
+     416
+    ]
+   ],
+   "owner_corners": [
+    [
+     194,
+     277
+    ],
+    [
+     611,
+     276
+    ],
+    [
+     852,
+     443
+    ],
+    [
+     7,
+     456
+    ]
+   ],
+   "auto_vs_owner_err_diag": 0.2897,
+   "frame": "cand_08.png",
+   "sec": 2.9,
+   "at": "2026-12-03T13:06:55+00:00",
+   "preview": "<scratch>/work/court_YTDown.com_YouTube_Nice-Angle-4K60FPS-Vi_480p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/highclear1.mp4",
+   "source_info": {
+    "width": 576,
+    "height": 1024,
+    "fps": 30.0,
+    "duration_sec": 22.105,
+    "codec": "h264",
+    "rotation": 0
+   },
+   "height": 576,
+   "auto_success": false,
+   "auto_corners": null,
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_05.png",
+   "sec": 2.2,
+   "at": "2026-12-03T13:07:01+00:00",
+   "preview": "<scratch>/work/court_highclear1_576p_preview.png"
+  },
+  {
+   "kind": "court",
+   "video": "K:/kestrel/videos/highclear1.mp4",
+   "source_info": {
+    "width": 576,
+    "height": 1024,
+    "fps": 30.0,
+    "duration_sec": 22.105,
+    "codec": "h264",
+    "rotation": 0
+   },
+   "height": 480,
+   "auto_success": true,
+   "auto_corners": [
+    [
+     104,
+     99
+    ],
+    [
+     226,
+     180
+    ],
+    [
+     248,
+     736
+    ],
+    [
+     145,
+     799
+    ]
+   ],
+   "owner_corners": null,
+   "auto_vs_owner_err_diag": null,
+   "frame": "cand_08.png",
+   "sec": 2.2,
+   "at": "2026-12-03T13:07:08+00:00",
+   "preview": "<scratch>/work/court_highclear1_480p_preview.png"
+  }
+ ]
+}
