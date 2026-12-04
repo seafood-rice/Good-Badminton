@@ -3,12 +3,25 @@
 
 export const DEFAULT_TIMEOUT_MS = 15000;
 
+// Every request carries this header: the server refuses unsafe methods without it (cross-site CSRF), and
+// cross-origin pages cannot set it without CORS. Cookies (the sign-in session) travel on their own.
+export const CLIENT_HEADER = 'X-Kestrel-Client';
+export const CLIENT_HEADER_VALUE = '1';
+
+let authHandler = null;
+/** Called once for every 401 (the session ended or never existed). Pass null to clear. */
+export function setAuthHandler(fn) {
+  authHandler = typeof fn === 'function' ? fn : null;
+}
+
 const GENERIC = {
   network: { zh: '无法连接到服务', en: 'Cannot reach the server' },
   timeout: { zh: '请求超时', en: 'The request timed out' },
   aborted: { zh: '请求已取消', en: 'The request was cancelled' },
   parse: { zh: '服务返回的内容无法识别', en: 'The server sent an unexpected response' },
   400: { zh: '请求无效', en: 'Invalid request' },
+  401: { zh: '请先登录', en: 'Please sign in' },
+  403: { zh: '没有权限', en: 'Not allowed' },
   404: { zh: '未找到', en: 'Not found' },
   409: { zh: '已存在相同的项', en: 'That already exists' },
   5: { zh: '服务器出错', en: 'Server error' },
@@ -16,7 +29,7 @@ const GENERIC = {
 };
 
 export class ApiError extends Error {
-  /** kind: 'network' | 'timeout' | 'aborted' | 'parse' | 'http'; messages: {zh, en}. */
+  /** kind: 'network' | 'timeout' | 'aborted' | 'parse' | 'http' | 'auth' (401); messages: {zh, en}. */
   constructor(kind, status, messages) {
     super(messages.en);
     this.name = 'ApiError';
@@ -64,7 +77,7 @@ async function request(method, url, body, opts = {}) {
     else outer.addEventListener('abort', onOuterAbort, { once: true });
   }
   try {
-    const init = { method, signal: ctl.signal, headers: { Accept: 'application/json' } };
+    const init = { method, signal: ctl.signal, headers: { Accept: 'application/json', [CLIENT_HEADER]: CLIENT_HEADER_VALUE } };
     if (body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -80,9 +93,12 @@ async function request(method, url, body, opts = {}) {
     if (!res.ok) {
       let errBody = null;
       try { errBody = await res.json(); } catch (e) { errBody = null; }
-      const apiErr = new ApiError('http', res.status, bilingualFromBody(errBody) || httpMessages(res.status));
+      const apiErr = new ApiError(res.status === 401 ? 'auth' : 'http', res.status,
+        bilingualFromBody(errBody) || httpMessages(res.status));
       // The parsed error body (a plain object or null), for callers that read fields such as `reason` / `revision`.
       apiErr.body = errBody && typeof errBody === 'object' ? errBody : null;
+      // opts.authHook === false: the caller handles the 401 itself (the sign-in check at start-up).
+      if (apiErr.kind === 'auth' && authHandler && opts.authHook !== false) authHandler(apiErr);
       throw apiErr;
     }
     try {
@@ -95,6 +111,42 @@ async function request(method, url, body, opts = {}) {
     if (timer) clearTimeout(timer);
     if (outer) outer.removeEventListener('abort', onOuterAbort);
   }
+}
+
+/**
+ * True when `url` (resolved against the page address) is not on the page's origin. Compares parsed origins, not
+ * string prefixes ("https://host.evil.tld" does not start a match for "https://host"; "//evil/x" is cross-origin).
+ * Without a page origin (Node), only an absolute or protocol-relative URL counts as cross-origin.
+ */
+export function isCrossOrigin(url, origin, base) {
+  try {
+    if (!origin) return /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+    return new URL(url, base || origin + '/').origin !== origin;
+  } catch (e) {
+    return true;
+  }
+}
+
+/**
+ * Make every same-origin unsafe `fetch` in the page (the legacy screens call fetch directly) carry the client
+ * header. Safe methods and cross-origin URLs are left alone. Idempotent.
+ */
+export function installClientHeader(target = globalThis) {
+  if (!target || typeof target.fetch !== 'function' || target.fetch.kestrelWrapped) return;
+  const original = target.fetch.bind(target);
+  const origin = target.location && target.location.origin ? target.location.origin : '';
+  const wrapped = (input, init) => {
+    const isReq = input && typeof input === 'object' && typeof input.url === 'string';
+    const method = String((init && init.method) || (isReq && input.method) || 'GET').toUpperCase();
+    const url = isReq ? input.url : String(input);
+    const crossOrigin = isCrossOrigin(url, origin, target.location && target.location.href);
+    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || crossOrigin) return original(input, init);
+    const headers = new Headers((init && init.headers) || (isReq ? input.headers : undefined));
+    headers.set(CLIENT_HEADER, CLIENT_HEADER_VALUE);
+    return original(input, { ...(init || {}), headers });
+  };
+  wrapped.kestrelWrapped = true;
+  target.fetch = wrapped;
 }
 
 export const getJSON = (url, opts) => request('GET', url, undefined, opts);
@@ -140,6 +192,10 @@ export const endpoints = {
   rallyModel: () => '/api/rally-model',
   rallyModelRetrain: () => '/api/rally-model/retrain',
   rallyModelRollback: () => '/api/rally-model/rollback',
+  authMe: () => '/api/auth/me',
+  authLink: () => '/api/auth/link',
+  authLogout: () => '/api/auth/logout',
+  consents: () => '/api/consents',
   output: (stem, subpath) => '/api/output/' + enc(stem) + '/' + String(subpath).split('/').map(enc).join('/'),
 };
 
@@ -152,6 +208,13 @@ const scopeArgs = (scope, opts) => {
 
 /** Ready-made calls. Every function accepts trailing `opts` ({timeout, signal, fetch}). */
 export const api = {
+  // Sign-in (spec 2026-12-03 section 6). me -> {account: {id, email, is_admin, plan, locale}, needs_terms, terms_version};
+  // a 401 (kind 'auth') means nobody is signed in. requestLink always answers {ok: true} for a well-formed email
+  // (a 429 means too many requests); acceptTerms posts the version the server sent.
+  me: (opts) => getJSON(endpoints.authMe(), { ...opts, authHook: false }),
+  requestLink: (email, opts) => sendJSON('POST', endpoints.authLink(), { email }, { ...opts, authHook: false }),
+  logout: (opts) => sendJSON('POST', endpoints.authLogout(), undefined, { ...opts, authHook: false }),
+  acceptTerms: (version, opts) => sendJSON('POST', endpoints.consents(), { kind: 'terms', version }, opts),
   overview: (q, opts) => getJSON(endpoints.overview(q), opts),
   videoInsights: (stem, opts) => getJSON(endpoints.videoInsights(stem), opts),
   // Estimated shot landings and depth bands (landing spec 2026-11-02 section 6).
