@@ -67,6 +67,22 @@ authentication for Outlook.com SMTP. If the server refuses the login, the sender
 and the person sees nothing. The options are then an app password, OAuth2 (XOAUTH2, more work in `mail.py`), or a
 transactional email provider behind the same `send(to, subject, text)` interface. Until SMTP works, keep `log`.
 
+**Gmail by SMTP.** `GB_SMTP_HOST=smtp.gmail.com`, `GB_SMTP_PORT=587`, `GB_SMTP_USER` and `GB_SMTP_FROM` both set to the
+Gmail address, and `GB_SMTP_PASSWORD` set to an *app password* for that same account (Google Account, Security,
+2-Step Verification on, then https://myaccount.google.com/apppasswords: 16 letters, spaces optional). The normal
+account password is refused.
+
+**When no email arrives:**
+- Every `.env` edit needs `docker compose -p kestrel up -d --force-recreate app`, run from the main checkout. Run from
+  a worktree, compose reads that folder's compose file and no `.env`, and mounts its empty folders.
+- `auth: sign-in email was not sent (SMTPAuthenticationError 535: ...)` in the log: the server refused the user and
+  password (for Gmail: a wrong address, or an app password made on another account). The reply after the code is the
+  server's own text.
+- `auth: no sign-in link sent (3 already sent to this address in 15 minutes)`: the per-email limit. The page shows
+  the same "on its way" message either way, so it says nothing about which emails have accounts. A link whose email
+  failed does not count towards the limit.
+- Mail sent from a Gmail account to itself can land under Sent or All Mail rather than the inbox; check spam too.
+
 ## 5. Reaching the pilot through a tunnel
 
 1. Start the tunnel client on the same host as the app and note its `https://` address.

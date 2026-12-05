@@ -409,3 +409,36 @@ def test_bind_warning(monkeypatch):
     monkeypatch.setenv('GB_TRUSTED_PROXIES', '1')
     assert config.bind_warning('127.0.0.1') is None and config.bind_warning('localhost') is None
     assert 'X-Forwarded' in config.bind_warning('0.0.0.0')
+
+
+def test_a_link_whose_email_failed_does_not_use_up_the_address_limit(auth_env, pilot, capsys):
+    """While SMTP was misconfigured, three failed sends filled the 3-per-15-minutes limit and the first link
+    after the fix was dropped silently. A failed send now voids its link, so it does not count."""
+    _, client = pilot
+    ctx = client.application.extensions['kestrel_auth']
+
+    class Failing:
+        slow = False
+
+        def send(self, to, subject, text):
+            raise OSError('smtp down')
+
+    auth_env.monkeypatch.setattr(ctx, 'sender', Failing())
+    for _ in range(3):
+        assert client.post('/api/auth/link', json={'email': 'pilot@example.test'}).status_code == 200
+    assert capsys.readouterr().out.count('auth: sign-in email was not sent (OSError)') == 3
+
+    auth_env.monkeypatch.setattr(ctx, 'sender', auth_env.mail)
+    before = len(auth_env.mail.sent)
+    assert client.post('/api/auth/link', json={'email': 'pilot@example.test'}).status_code == 200
+    assert len(auth_env.mail.sent) == before + 1
+
+
+def test_a_request_over_the_address_limit_is_logged_without_the_address(auth_env, pilot, capsys):
+    _, client = pilot
+    for _ in range(4):
+        assert client.post('/api/auth/link', json={'email': 'pilot@example.test'}).status_code == 200
+    out = capsys.readouterr().out
+    assert 'auth: no sign-in link sent (3 already sent to this address in 15 minutes)' in out
+    assert out.count('auth: no sign-in link sent') == 1
+    assert 'pilot@example.test' not in out.split('auth: no sign-in link sent')[1].splitlines()[0]
