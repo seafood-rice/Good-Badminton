@@ -79,13 +79,21 @@ def _body():
     return body if isinstance(body, dict) else None
 
 
-def _deliver(sender, to, subject, text):
-    """Send now, or on a thread for a slow sender (so the answer takes no longer for a real account)."""
+def _deliver(sender, to, subject, text, on_failure=None):
+    """Send now, or on a thread for a slow sender (so the answer takes no longer for a real account).
+
+    A failed send logs the server's reply (``mail.describe_failure``: no address, no settings) and calls
+    ``on_failure`` (the route voids the link so it does not count towards the per-email limit)."""
     def run():
         try:
             sender.send(to, subject, text)
         except Exception as exc:          # the link is lost; the user asks again
-            print(f'auth: sign-in email was not sent ({type(exc).__name__})')
+            print(f'auth: sign-in email was not sent ({mail.describe_failure(exc)})', flush=True)
+            if on_failure is not None:
+                try:
+                    on_failure()
+                except Exception as cleanup_exc:
+                    print(f'auth: could not void the unsent link ({type(cleanup_exc).__name__})', flush=True)
 
     if getattr(sender, 'slow', False):
         threading.Thread(target=run, daemon=True).start()
@@ -118,11 +126,14 @@ def register(app):
             try:
                 raw = tokens.issue_login_token(path, account, ip, now)
             except tokens.RateLimited:
-                raw = None                # 3 per email per 15 minutes: silently dropped
+                raw = None                # 3 per email per 15 minutes: the answer stays the same 200
+                print(f'auth: no sign-in link sent ({tokens.EMAIL_LIMIT} already sent to this address in '
+                      f'{tokens.EMAIL_WINDOW // 60} minutes)', flush=True)
             if raw is not None:
                 try:
                     subject, text = mail.login_message(raw)
-                    _deliver(ctx.mailer(), account.email, subject, text)
+                    _deliver(ctx.mailer(), account.email, subject, text,
+                             on_failure=lambda: tokens.void_login_token(path, raw))
                 except mail.MailConfigError as exc:
                     print(f'auth: mail is not configured ({exc}); no link was sent')
         return jsonify({'ok': True})

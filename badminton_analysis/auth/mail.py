@@ -7,6 +7,7 @@ the environment only (``GB_SMTP_HOST`` / ``GB_SMTP_PORT`` / ``GB_SMTP_USER`` / `
 provider-API sender can be added behind the same ``send(to, subject, text)`` interface.
 """
 import os
+import re
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -51,8 +52,41 @@ class SmtpSender:
             server.starttls(context=ssl.create_default_context())
             server.ehlo()
             if self.user:
-                server.login(self.user, self.password)
+                _login(server, self.user, self.password)
             server.send_message(msg)
+
+
+def _login(server, user, password):
+    """One AUTH PLAIN attempt when the server offers it, else ``smtplib``'s own login.
+
+    ``SMTP.login`` tries every offered mechanism in turn. Gmail answers a wrong password on AUTH PLAIN with
+    535 and then closes the connection on the AUTH LOGIN retry, so ``login`` raised
+    ``SMTPServerDisconnected`` and the 535 (with its reason) never reached the log."""
+    offered = (getattr(server, 'esmtp_features', None) or {}).get('auth', '').upper().split()
+    if 'PLAIN' in offered and hasattr(server, 'auth_plain'):
+        server.user, server.password = user, password
+        server.auth('PLAIN', server.auth_plain)
+    else:
+        server.login(user, password)
+
+
+_ADDRESS = re.compile(r'[^\s<>@]+@[^\s<>@]+')
+_REPLY_CHARS = 120
+
+
+def describe_failure(exc):
+    """A log line for a failed send: the exception type, plus the server's code and the first line of its
+    reply when it gave one. Email addresses in the reply are masked, and nothing else from the exception
+    (which can carry addresses or settings) is included."""
+    name = type(exc).__name__
+    if isinstance(exc, smtplib.SMTPResponseException):
+        reply = exc.smtp_error
+        if isinstance(reply, bytes):
+            reply = reply.decode('utf-8', 'replace')
+        first = str(reply).splitlines()[0].strip() if str(reply).strip() else ''
+        first = _ADDRESS.sub('[address]', first)[:_REPLY_CHARS]
+        return f'{name} {exc.smtp_code}: {first}' if first else f'{name} {exc.smtp_code}'
+    return name
 
 
 def sender_from_env():

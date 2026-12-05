@@ -69,6 +69,13 @@ def issue_login_token(path, account, ip, now=None):
     return raw
 
 
+def void_login_token(path, raw):
+    """Forget an unused sign-in token whose email could not be sent: nobody holds the link, and it must not
+    count towards the 3-per-email limit (otherwise a mail outage locks the account out for 15 minutes)."""
+    with db.tx(path, immediate=True) as conn:
+        conn.execute('DELETE FROM login_tokens WHERE token_hash = ? AND used_at IS NULL', (hash_token(raw),))
+
+
 def redeem(path, raw, now=None):
     """Spend a sign-in token: the account, or None when it is unknown, expired or already used.
 
