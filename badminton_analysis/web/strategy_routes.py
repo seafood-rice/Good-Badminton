@@ -24,6 +24,7 @@ _NO_REPORT = {'error': '尚无策略报告 / no strategy report yet'}
 _BAD_FOCUS = {'error': '无效的视角 / invalid focus'}
 _NO_ANALYSIS = {'error': '该视频尚无比赛分析 / this video has no match analysis yet'}
 _BUSY = {'error': '该视频已在分析或排队中 / this video is already being analysed or queued'}
+_NEEDS_PLAN = {'error': '策略报告需要付费计划 / the strategy report needs the paid plan', 'reason': 'plan'}
 _FOCUS = ('upper', 'lower')
 _ANALYSIS_FILES = ('rally_segments.json', 'insights.json')
 _LANGS = ('en', 'zh')
@@ -41,14 +42,15 @@ def _later_than_report(updated, doc):
 
 
 def register(app, *, outputs, athletes_path, athletes_lock, jobs, queue, safe_stem,
-             settings_path, position=None):
+             settings_path, position=None, plan_allowed=None):
     """Register the routes on ``app``.
 
     ``outputs()`` / ``athletes_path()`` / ``settings_path()`` return the paths,
     ``athletes_lock()`` the lock guarding the store, ``jobs()`` the live job dict,
     ``queue(stem, focus)`` returns ``(ok, job_id, queued)``, ``safe_stem(name)`` the
     validated stem or ``None`` and ``position(job_id, job)`` the queue place (or
-    ``None``). All are called per request.
+    ``None``). All are called per request. ``plan_allowed()`` says whether the signed-in account's plan may
+    write a report (the ``strategy_report`` flag); ``None`` (blueprint unit tests) means always.
     """
     bp = Blueprint('strategy', __name__)
 
@@ -99,14 +101,18 @@ def register(app, *, outputs, athletes_path, athletes_lock, jobs, queue, safe_st
             status = doc.get('status') or 'none'
         else:
             status = 'none'
-        return jsonify({'enabled': enabled, 'status': status, 'stale': stale,
-                        'job': job, 'report': doc})
+        payload = {'enabled': enabled, 'status': status, 'stale': stale, 'job': job, 'report': doc}
+        if plan_allowed is not None:
+            payload['plan_allowed'] = bool(plan_allowed())
+        return jsonify(payload)
 
     @bp.route('/api/strategy/<stem>/regenerate', methods=['POST'])
     def regenerate(stem):
         out = _out_dir(stem)
         if out is None:
             return jsonify(_UNKNOWN_VIDEO), 404
+        if plan_allowed is not None and not plan_allowed():
+            return jsonify(_NEEDS_PLAN), 403
         body = request.get_json(silent=True)
         body = body if isinstance(body, dict) else {}
         focus = body.get('focus')

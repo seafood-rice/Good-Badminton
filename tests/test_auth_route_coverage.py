@@ -94,7 +94,7 @@ def test_a_second_account_gets_404_on_match_and_profile_targets(auth_env):
         where = f'{method} {rule} -> {resp.status_code}'
         if policy.level == ADMIN or policy.admin:
             assert resp.status_code == 403, where
-        elif policy.target is not None and policy.level in TARGET_LEVELS:
+        elif policy.target is not None and policy.level in TARGET_LEVELS and not policy.optional:
             assert resp.status_code == 404 and resp.get_json() == {'error': '未找到 / not found'}, where
         elif policy.listing:
             assert resp.status_code == 200, where

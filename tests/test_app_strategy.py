@@ -222,7 +222,7 @@ def test_get_none_then_report(env):
     c, _, outputs, *_ = env
     got = c.get('/api/strategy/clip').get_json()
     assert got == {'enabled': True, 'status': 'none', 'stale': False, 'job': None,
-                   'report': None}
+                   'report': None, 'plan_allowed': True}
     out = outputs / 'clip'
     from badminton_analysis.strategy.facts import current_inputs
     _write_report(out, inputs=current_inputs(out, {}))

@@ -81,7 +81,7 @@ def test_schema_v1_database_is_upgraded(tmp_path):
     db.ensure_schema(path)
     assert tokens.allow_link_request(path, '1.1.1.1', T0)
     with db.tx(path) as conn:
-        assert conn.execute('SELECT version FROM schema_meta').fetchone()[0] == db.SCHEMA_VERSION == 2
+        assert conn.execute('SELECT version FROM schema_meta').fetchone()[0] == db.SCHEMA_VERSION
 
 
 def test_concurrent_redeem_has_one_winner(env):

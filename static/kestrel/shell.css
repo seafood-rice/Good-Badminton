@@ -239,3 +239,7 @@
 .auth-terms p{margin:0 0 8px;}
 .auth-accept{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;}
 .auth-check{width:18px;height:18px;accent-color:var(--accent);}
+.tb-menu button.tb-action{border-top:1px solid var(--line, var(--surface2));border-radius:0 0 8px 8px;margin-top:4px;color:var(--cyanInk);}
+.pf-overlay{position:fixed;inset:0;z-index:60;overflow:auto;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);}
+.pf-overlay .auth-screen{min-height:0;background:transparent;}
+.pf-for{display:flex;flex-direction:column;gap:6px;margin:8px 0;}

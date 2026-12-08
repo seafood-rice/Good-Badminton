@@ -80,6 +80,9 @@ var Kestrel = (function () {
     });
     document.getElementById('wiz-next').onclick = function () { goStep('upload'); };
   }
+  // The profile an upload goes to (set by the shell from the profile switcher; '' = none). Pilot accounts only.
+  var uploadProfileId = '';
+  function setUploadProfile(id) { uploadProfileId = typeof id === 'string' ? id : ''; }
   function afterUpload() { goStep(wiz.mode === 'match' ? 'court' : 'config'); }
   function renderStepUpload(body) {
     var zh = state.lang === 'zh';
@@ -103,10 +106,10 @@ var Kestrel = (function () {
     fileInput.onchange = function () { if (fileInput.files[0]) doUpload(fileInput.files[0]); };
     function doUpload(file) {
       dz.querySelector('.dz-main').textContent = (zh?'上传中…':'Uploading…');
-      var fd = new FormData(); fd.append('file', file);
+      var fd = new FormData(); fd.append('file', file); if (uploadProfileId) { fd.append('profile_id', uploadProfileId); }
       fetch('/api/upload', { method: 'POST', headers: { 'X-Kestrel-Client': '1' }, body: fd }).then(function (r) { return r.json(); })
-        .then(function (d) { if (d.ok) { selectVideo(d.filename); dz.querySelector('.dz-main').textContent = '✓ ' + d.filename; }
-          else { dz.querySelector('.dz-main').textContent = (zh?'上传失败':'Upload failed'); } })
+        .then(function (d) { if (d.ok) { selectVideo(d.filename); dz.querySelector('.dz-main').textContent = '✓ ' + (d.display_name || d.filename); }
+          else { dz.querySelector('.dz-main').textContent = (d && typeof d.error === 'string' && d.error) ? d.error : (zh?'上传失败':'Upload failed'); } })
         .catch(function () { dz.querySelector('.dz-main').textContent = (zh?'上传失败':'Upload failed'); });
     }
     fetch('/api/videos').then(function (r) { return r.json(); }).then(function (vids) {
@@ -114,7 +117,7 @@ var Kestrel = (function () {
       if (!vids || !vids.length) { list.textContent = (zh?'暂无视频':'No videos yet'); return; }
       list.classList.remove('muted');
       list.innerHTML = vids.map(function (v) {
-        return '<button class="pick-item" data-fn="' + v.filename + '">🎬 ' + v.name +
+        return '<button class="pick-item" data-fn="' + escHTML(v.filename) + '">🎬 ' + escHTML(v.display_name || v.name) +
           ' <span class="mono pick-sz">' + v.size_mb + 'MB</span></button>'; }).join('');
       list.querySelectorAll('.pick-item').forEach(function (b) { b.onclick = function () { selectVideo(b.getAttribute('data-fn')); }; });
     }).catch(function () { document.getElementById('pick-list').textContent = (zh?'加载失败':'Failed to load'); });
@@ -1319,7 +1322,7 @@ var Kestrel = (function () {
   return { state: state, applyTheme: applyTheme, t: t, setLang: setLang,
            setTheme: setTheme,
            setScreen: setScreen, openResults: openResults,
-           mountNew: mountNew, mountResults: mountResults,
+           mountNew: mountNew, setUploadProfile: setUploadProfile, mountResults: mountResults,
            unmount: unmount, onNavigate: onNavigate };
 })();
 export default Kestrel;
@@ -1327,6 +1330,7 @@ export var state = Kestrel.state;
 export var setLang = Kestrel.setLang;
 export var setTheme = Kestrel.setTheme;
 export var mountNew = Kestrel.mountNew;
+export var setUploadProfile = Kestrel.setUploadProfile;
 export var mountResults = Kestrel.mountResults;
 export var unmount = Kestrel.unmount;
 export var onNavigate = Kestrel.onNavigate;

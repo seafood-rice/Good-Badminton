@@ -4,6 +4,7 @@
 import { t } from '../core/i18n.js';
 import { RANGES } from '../core/scope.js';
 import { el, icon, ICONS, refocus } from './dom.js';
+import { switcherModel } from '../core/profiles.js';
 
 export const TOPBAR_RANGES = Object.freeze(['7d', '30d', 'season']);
 export const DEFAULT_RANGE = '30d';
@@ -100,13 +101,15 @@ function nameOf(list, id) {
 }
 
 /**
- * opts: {onScope(nextScopeQuery), onPalette(), onToggleTheme(), onNotifications(), onSignOut()?}. The sign-out button
- * shows only when onSignOut is given.
- * Returns {el, update({lang, theme, scope, athletes, running})}.
+ * opts: {onScope(nextScopeQuery), onPalette(), onToggleTheme(), onNotifications(), onSignOut()?, onProfile(id)?,
+ * onAddChild()?}. The sign-out button shows only when onSignOut is given; the profile switcher only when `profiles` is
+ * (an array) in update() and onProfile is given.
+ * Returns {el, update({lang, theme, scope, athletes, running, profiles?, profile?})}: `profiles` are the account's
+ * profiles (core/profiles.js normProfiles) and `profile` the selected id ('' = all matches).
  */
 export function createTopbar(opts) {
   const header = el('header', { class: 'topbar' });
-  let state = { lang: null, theme: 'night', scope: {}, athletes: null, running: 0 };
+  let state = { lang: null, theme: 'night', scope: {}, athletes: null, running: 0, profiles: null, profile: '' };
   let refs = null;
   let menu = null;
 
@@ -129,7 +132,8 @@ export function createTopbar(opts) {
     const pop = el('div', { class: 'tb-menu', role: 'menu', 'aria-label': button.getAttribute('aria-label') || '' });
     for (const o of options) {
       pop.appendChild(el('button', {
-        type: 'button', role: 'menuitemradio', 'aria-checked': o.checked ? 'true' : 'false', tabindex: '-1',
+        type: 'button', role: o.action ? 'menuitem' : 'menuitemradio', 'aria-checked': o.action ? undefined : (o.checked ? 'true' : 'false'),
+        tabindex: '-1', class: o.action ? 'tb-action' : undefined,
         onclick: () => {
           closeMenu();
           o.pick();
@@ -195,9 +199,26 @@ export function createTopbar(opts) {
       })));
   }
 
+  function profileOptions() {
+    const L = state.lang;
+    const model = switcherModel(state.profiles, state.profile, L);
+    const rows = model.items.map((i) => ({ label: i.label, sub: i.tag, checked: i.checked, pick: () => opts.onProfile(i.id) }));
+    if (model.canAddChild && typeof opts.onAddChild === 'function') {
+      rows.push({ label: t('profile.add_child', L), action: true, pick: () => opts.onAddChild() });
+    }
+    return rows;
+  }
+
   function build() {
     closeMenu(false);
     const L = state.lang;
+    const withProfiles = Array.isArray(state.profiles) && typeof opts.onProfile === 'function';
+    const profileVal = el('span', { class: 'val' });
+    const profileBtn = withProfiles ? el('button', {
+      type: 'button', class: 'tb-btn profile', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    }, el('span', { class: 'k-label', text: t('profile.switcher', L) }), profileVal, icon(ICONS.chevron, 14, 2)) : null;
+    const profileWrap = profileBtn ? el('div', { class: 'tb-pick tb-profile' }, profileBtn) : null;
+    if (profileBtn) profileBtn.addEventListener('click', () => openMenu(profileWrap, profileBtn, profileOptions()));
     const squadVal = el('span', { class: 'val' });
     const squadBtn = el('button', {
       type: 'button', class: 'tb-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
@@ -243,12 +264,17 @@ export function createTopbar(opts) {
         onclick: () => opts.onSignOut(),
       }, icon(ICONS.signout, 18, 1.8))
       : null;
-    header.replaceChildren(...[scopeNav, el('div', { class: 'spacer' }), search, range, themeBtn, bell, signOut].filter(Boolean));
-    refs = { squadBtn, squadVal, athleteBtn, athleteVal, avatar, thumb, rangeBtns, themeBtn, badge, bell, themeShown: null };
+    header.replaceChildren(...[profileWrap, scopeNav, el('div', { class: 'spacer' }), search, range, themeBtn, bell, signOut].filter(Boolean));
+    refs = { profileBtn, profileVal, squadBtn, squadVal, athleteBtn, athleteVal, avatar, thumb, rangeBtns, themeBtn, badge, bell, themeShown: null };
   }
 
   function paint() {
     const L = state.lang;
+    if (refs.profileBtn) {
+      const model = switcherModel(state.profiles, state.profile, L);
+      refs.profileVal.textContent = model.current;
+      refs.profileBtn.setAttribute('aria-label', t('profile.aria', L) + ': ' + model.current);
+    }
     const { athletes, squads } = lists(state.athletes);
     const squadName = nameOf(squads, state.scope.squad);
     const athleteName = nameOf(athletes, state.scope.athlete);
@@ -277,7 +303,10 @@ export function createTopbar(opts) {
   function update(next) {
     const prevLang = state.lang;
     state = { ...state, ...next, scope: { ...(next && next.scope ? next.scope : state.scope) } };
-    if (!refs || state.lang !== prevLang) build();
+    // The switcher appears (or goes) when the profile list arrives, so the bar is rebuilt then too.
+    const hadSwitcher = !!(refs && refs.profileBtn);
+    const wantsSwitcher = Array.isArray(state.profiles) && typeof opts.onProfile === 'function';
+    if (!refs || state.lang !== prevLang || hadSwitcher !== wantsSwitcher) build();
     paint();
   }
 

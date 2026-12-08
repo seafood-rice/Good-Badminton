@@ -3,7 +3,7 @@
 ``POLICIES[endpoint]`` is a ``Policy(level, target, admin, listing)``. An endpoint missing from the
 table is refused with a 500 by the enforcer (fail closed), and ``tests/test_auth_route_coverage.py``
 fails when a route and the table disagree. Levels are the final ones of the design even where PR 1
-resolves them through the legacy-owner rule (``access.py``).
+enforced by ``access.py`` (uploader, grants, legacy-owner fallback).
 """
 from dataclasses import dataclass
 from typing import Optional
@@ -23,7 +23,6 @@ WRITE_LEVELS = (MATCH_WRITE, PROFILE_WRITE, ADMIN)
 
 # Jobs that are not about one match: admin only (app.py keeps the same tuple).
 TRAINING_JOB_IDS = ('train_strokes', 'relabel_strokes', 'train_rally', 'resegment_rallies')
-JOB_PREFIXES = ('posture_', 'strategy_')
 
 
 @dataclass(frozen=True)
@@ -31,10 +30,12 @@ class Target:
     """Where the enforcer finds the match or profile a request names.
 
     ``kind``: 'match' | 'profile' | 'job'. ``source``: 'url' (route argument), 'json' (body field),
-    'form' (multipart field). ``key``: the argument or field name."""
+    'form' (multipart field). ``key``: the argument or field name. ``suffixes``: extra endings the route
+    accepts after the id and the enforcer strips (the strategy report's ``.md`` export)."""
     kind: str
     source: str
     key: str
+    suffixes: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -42,11 +43,13 @@ class Policy:
     level: str
     target: Optional[Target] = None
     admin: bool = False          # also needs is_admin (labels: admin and the match)
-    listing: Optional[str] = None   # `listings.EMPTY` key: others get the empty payload (PR 1)
+    listing: Optional[str] = None   # a listing the route filters itself to the account's visible ids
+    optional: bool = False       # the target may be absent from the request (then nothing is checked)
+    second: Optional[Target] = None   # a second target, a profile, checked the same way (always optional)
 
 
-def url_match(key='video_name'):
-    return Target('match', 'url', key)
+def url_match(key='video_name', suffixes=()):
+    return Target('match', 'url', key, tuple(suffixes))
 
 
 def json_match(key='video'):
@@ -65,6 +68,10 @@ def form_profile(key='profile_id'):
     return Target('profile', 'form', key)
 
 
+def json_profile(key='profile_id'):
+    return Target('profile', 'json', key)
+
+
 def strip_video_ext(name):
     """``clip.mp4`` -> ``clip``; a name without a video extension is returned as it is."""
     if isinstance(name, str):
@@ -75,15 +82,17 @@ def strip_video_ext(name):
     return name
 
 
-def job_target(job_id):
-    """``(kind, value)`` for a job id: ``('training', id)`` for the admin-only jobs, else the match."""
+def job_target(job_id, match_of=None):
+    """``(kind, value)`` for a job id: ``('training', id)`` for the admin-only jobs, ``('match', stem)`` from
+    the stem recorded on the job when it was queued (``match_of(job_id)``), ``('unknown', None)`` when no
+    such job is known. The id itself is never parsed: a video named ``posture_x.mp4`` has the match job
+    ``posture_x``, which is not the posture job of match ``x``."""
     if job_id in TRAINING_JOB_IDS:
         return 'training', job_id
-    if isinstance(job_id, str):
-        for prefix in JOB_PREFIXES:
-            if job_id.startswith(prefix):
-                return 'match', job_id[len(prefix):]
-    return 'match', job_id
+    stem = match_of(job_id) if match_of is not None and isinstance(job_id, str) else None
+    if isinstance(stem, str) and stem:
+        return 'match', stem
+    return 'unknown', None
 
 
 def _p(level, target=None, **kw):
@@ -115,7 +124,8 @@ POLICIES = {
     'api_videos': _p(SIGNED_IN, listing='videos'),
     'api_stats': _p(SIGNED_IN, listing='stats'),
     'api_models': _p(SIGNED_IN),
-    'api_upload': _p(PROFILE_WRITE, form_profile()),
+    # the profile is optional (a match with no profile is its uploader's alone); a given one needs profile_write
+    'api_upload': _p(PROFILE_WRITE, form_profile(), optional=True),
     'api_set_video_tags': _WRITE,
     'api_rename_tag': _ADMIN,
     'api_delete_tag': _ADMIN,
@@ -150,7 +160,7 @@ POLICIES = {
     'athletes.list_athletes': _p(SIGNED_IN, listing='athletes'),
     'athletes.create_athlete': _ADMIN,
     'athletes.update_athlete': _p(PROFILE_WRITE, url_profile()),
-    'athletes.delete_athlete': _ADMIN,
+    'athletes.delete_athlete': _p(PROFILE_WRITE, url_profile(), admin=True),
     'athletes.create_squad': _ADMIN,
     'athletes.update_squad': _ADMIN,
     'athletes.delete_squad': _ADMIN,
@@ -166,8 +176,12 @@ POLICIES = {
     'stroke_labels.get_labels': _STEM_READ,
     'stroke_labels.put_labels': _p(MATCH_WRITE, url_match('stem'), admin=True),
     # strategy report
-    'strategy.get_strategy': _STEM_READ,
+    'strategy.get_strategy': _p(MATCH_READ, url_match('stem', suffixes=('.md',))),
     'strategy.regenerate': _STEM_WRITE,
+    # profiles (PR 2): the account's own list and create; assigning a match to a profile needs both
+    'profiles.list_profiles': _p(SIGNED_IN),
+    'profiles.create_profile': _p(SIGNED_IN),
+    'profiles.set_match_profile': _p(MATCH_WRITE, url_match('match_id'), second=json_profile()),
     # models
     'stroke_model.get_model': _ADMIN,
     'stroke_model.retrain': _ADMIN,
@@ -178,4 +192,5 @@ POLICIES = {
 }
 
 # Unsafe-method routes that are allowed a read level (no data of anyone's is changed by them).
-UNSAFE_READ_ALLOWED = frozenset({'auth.request_link', 'auth.verify', 'auth.logout', 'auth.consents'})
+UNSAFE_READ_ALLOWED = frozenset({'auth.request_link', 'auth.verify', 'auth.logout', 'auth.consents',
+                                 'profiles.create_profile'})   # creates a profile of the caller's own account

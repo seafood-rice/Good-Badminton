@@ -4,19 +4,24 @@
 import os, sys, json, time, subprocess, glob, shutil, threading
 from pathlib import Path
 from urllib.parse import quote
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, g
 from badminton_analysis.data.writer import write_json
 from badminton_analysis.training.plan_generator import generate_plan
 from badminton_analysis.library import tags as libtags
 from badminton_analysis.library import athletes as libathletes
 from badminton_analysis.insights.rally import summarise_rally_payload
+from badminton_analysis.auth import access as auth_access
+from badminton_analysis.auth import profiles as auth_profiles
+from badminton_analysis.auth import accounts as auth_accounts
 from badminton_analysis.auth import config as auth_config
 from badminton_analysis.auth import db as auth_db
 from badminton_analysis.auth import enforce as auth_enforce
+from badminton_analysis.auth import flags as auth_flags
 from badminton_analysis.auth import logfilter as auth_logfilter
+from badminton_analysis.auth import matches as auth_matches
 from badminton_analysis.web import (athletes_routes, auth_routes, insights_routes, job_slots, proc_control,
-                                    rally_labels_routes, rally_model_routes, stroke_labels_routes,
-                                    stroke_model_routes, strategy_routes)
+                                    profiles_routes, rally_labels_routes, rally_model_routes,
+                                    stroke_labels_routes, stroke_model_routes, strategy_routes)
 from badminton_analysis.strategy import config as strategy_config
 from badminton_analysis.strategy import report as strategy_report
 from badminton_analysis.storage import preflight as state_preflight
@@ -71,14 +76,27 @@ app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024
 auth_routes.register(app)
 auth_logfilter.install()   # no live sign-in token in the access log
 # Getters, not values: read at request time so a re-pointed ATHLETES_PATH is honoured.
+# The listing getters filter what each account sees (spec 5.1); every blueprint that lists or edits per-account
+# data gets all of them (tests/test_auth_listings_wired.py). The helpers they call are defined below.
 athletes_routes.register(app, store_path=lambda: ATHLETES_PATH,
                          lock=lambda: _ATHLETES_LOCK,
-                         safe_stem=lambda name: _safe_stem(name))
+                         safe_stem=lambda name: _safe_stem(name),
+                         visible_stem=lambda stem: _stem_visible(stem),
+                         visible_profile=lambda profile_id: _profile_visible(profile_id),
+                         squads_allowed=lambda: _squads_allowed(),
+                         link_check=lambda stem, primary: _link_check(stem, primary),
+                         forget_profile=lambda athlete_id: auth_profiles.forget(auth_context.path(), athlete_id))
+profiles_routes.register(app, athletes_path=lambda: ATHLETES_PATH,
+                         athletes_lock=lambda: _ATHLETES_LOCK)
 insights_routes.register(app, videos=lambda: VIDEOS, outputs=lambda: OUTPUTS,
                          athletes_path=lambda: ATHLETES_PATH,
                          athletes_lock=lambda: _ATHLETES_LOCK,
                          jobs=lambda: jobs,
-                         safe_stem=lambda name: _safe_stem(name))
+                         safe_stem=lambda name: _safe_stem(name),
+                         visible_stem=lambda stem: _stem_visible(stem),
+                         visible_profile=lambda profile_id: _profile_visible(profile_id),
+                         visible_job=lambda job_id, job: _job_visible(job_id, job),
+                         squads_allowed=lambda: _squads_allowed())
 rally_labels_routes.register(app, labels_dir=lambda: RALLY_LABELS_DIR,
                              athletes_path=lambda: ATHLETES_PATH, outputs=lambda: OUTPUTS,
                              lock=lambda: _RALLY_LABELS_LOCK,
@@ -94,7 +112,8 @@ strategy_routes.register(app, outputs=lambda: OUTPUTS, athletes_path=lambda: ATH
                          queue=lambda stem, focus=None: queue_strategy_job(stem, focus),
                          safe_stem=lambda name: _safe_stem(name),
                          settings_path=lambda: _strategy_settings_path(),
-                         position=lambda job_id, job: _queue_position(job_id, job))
+                         position=lambda job_id, job: _queue_position(job_id, job),
+                         plan_allowed=lambda: _strategy_plan_allowed())
 stroke_model_routes.register(app, status=lambda: _stroke_model_status(),
                              active_job=lambda: _training_job_view(),
                              queue_retrain=lambda: queue_train_strokes(),
@@ -104,6 +123,113 @@ rally_model_routes.register(app, status=lambda: _rally_model_status(),
                             active_job=lambda: _training_job_view(),
                             queue_retrain=lambda: queue_train_rally(),
                             rollback=lambda: _rollback_rally_model())
+
+# ── Who sees what (badminton_analysis/auth/access.py) ─────────────────────
+# Per request, cached on ``g``. ``g.account`` is set by the enforcer; without it nothing is visible
+# (fail closed). The disk stems are what the legacy-owner fallback may claim: a stem with no row in
+# kestrel.db at all (hand-run CLI output) belongs to the owner alone.
+
+def _disk_match_stems():
+    stems = set()
+    if VIDEOS.is_dir():
+        stems.update(p.stem for p in VIDEOS.iterdir()
+                     if p.is_file() and p.suffix.lower() in VIDEO_EXTS and not p.name.startswith('.'))
+    if OUTPUTS.is_dir():
+        stems.update(p.name for p in OUTPUTS.iterdir() if p.is_dir() and not p.name.startswith('.'))
+    return stems
+
+
+def _visible_matches():
+    cached = getattr(g, '_visible_matches', None)
+    if cached is None:
+        account = getattr(g, 'account', None)
+        stems = _disk_match_stems() if account is not None and account.is_legacy_owner else set()
+        if account is not None and account.is_legacy_owner:
+            # No _ATHLETES_LOCK: the route that called us may already hold it (a plain lock), and the store is
+            # replaced atomically, so a lock-free read sees a whole file.
+            stems |= set(libathletes.load(ATHLETES_PATH)['matches'])
+        cached = auth_access.visible_match_ids(auth_context.path(), account, stems)
+        g._visible_matches = cached
+    return cached
+
+
+def _visible_profiles():
+    cached = getattr(g, '_visible_profiles', None)
+    if cached is None:
+        account = getattr(g, 'account', None)
+        ids = ()
+        if account is not None and account.is_legacy_owner:
+            ids = list(libathletes.load(ATHLETES_PATH)['athletes'])      # lock-free, see _visible_matches
+        cached = auth_access.visible_profile_ids(auth_context.path(), account, ids)
+        g._visible_profiles = cached
+    return cached
+
+
+def _stem_visible(stem):
+    return _visible_matches().access(stem) is not None
+
+
+def _profile_visible(profile_id):
+    return _visible_profiles().access(profile_id) is not None
+
+
+def _squads_allowed():
+    """Squads are the owner's (admin routes); every other account sees none."""
+    account = getattr(g, 'account', None)
+    return account is not None and account.can_admin
+
+
+def _job_visible(job_id, job):
+    """A job row or slot is shown to the account that may see its match; training jobs to the admin."""
+    account = getattr(g, 'account', None)
+    if account is None:
+        return False
+    if job_id in _TRAINING_JOB_IDS:
+        return account.can_admin
+    stem = job.get('match_stem') if isinstance(job, dict) else None
+    if stem:
+        return _stem_visible(stem)
+    return account.is_legacy_owner       # a job no route tagged with a match: the owner's, as before
+
+
+def _job_match(job_id):
+    """The match stem recorded on a job when it was queued (None: unknown job or a training job)."""
+    job = jobs.get(job_id)
+    stem = job.get('match_stem') if isinstance(job, dict) else None
+    return stem if isinstance(stem, str) and stem else None
+
+
+def _link_check(stem, primary):
+    """May this writer link ``stem`` as a part of ``primary``? None, 'unknown' (404) or 'profile' (400)."""
+    path = auth_context.path()
+    if auth_access.match_access(path, g.account, primary) != auth_access.WRITE:
+        return 'unknown'
+    if auth_access.match_profile(path, stem) != auth_access.match_profile(path, primary):
+        return 'profile'
+    return None
+
+
+def _strategy_plan_allowed():
+    """May the signed-in account's plan write a strategy report (the paid-only ``strategy_report`` flag)?"""
+    try:
+        return auth_flags.is_enabled(auth_context.path(), 'strategy_report', getattr(g, 'account', None))
+    except Exception as exc:
+        print(f'strategy plan check failed ({type(exc).__name__}); refused')
+        return False
+
+
+def _uploader_may_have_strategy(stem):
+    """The strategy report of a finished analysis is written only when its uploader's plan allows it
+    (an unregistered stem belongs to the legacy owner). Fails closed."""
+    try:
+        path = auth_context.path()
+        uploader = auth_matches.uploader_id(path, stem)
+        account = auth_accounts.get(path, uploader) if uploader else auth_accounts.legacy_owner(path)
+        return auth_flags.is_enabled(path, 'strategy_report', account)
+    except Exception as exc:
+        print(f'strategy plan check for {stem} failed ({type(exc).__name__}); no report queued')
+        return False
+
 
 # ── Job store ────────────────────────────────────────────────────────────
 jobs = {}
@@ -259,7 +385,7 @@ def queue_strategy_job(stem, focus=None):
     save_dir = OUTPUTS / stem
     job = {'status': 'pending', 'progress': 0,
            'message': '等待生成策略报告 / waiting to write the strategy report',
-           'video_name': stem, 'save_dir': str(save_dir), 'stage': 'strategy',
+           'video_name': stem, 'match_stem': stem, 'save_dir': str(save_dir), 'stage': 'strategy',
            'kind': 'strategy', 'updated': time.time()}
     with _JOBS_LOCK:  # one check-and-register, so a match run cannot start in between
         current = jobs.get(job_id)
@@ -322,7 +448,8 @@ def _after_match_completed(stem):
     """Apply the owner's stroke labels, then queue the strategy report. Never raises."""
     _apply_stroke_labels_to(stem)
     try:
-        if strategy_config.load_config(_strategy_settings_path()).enabled:
+        if (strategy_config.load_config(_strategy_settings_path()).enabled
+                and _uploader_may_have_strategy(stem)):
             job_id = 'strategy_' + stem
             current = jobs.get(job_id) or {}
             if current.get('status') == 'pending' and _job_slots.cancel(job_id):
@@ -1463,10 +1590,27 @@ def api_videos():
     """列出所有视频和对应的分析结果"""
     import datetime
     videos = []
+    account = g.account
+    path = auth_context.path()
+    visible = _visible_matches()
+    only_profile = None
+    if request.args.get('profile'):
+        # ?profile=<id>: this profile's matches. A profile the account cannot see is a 404, as everywhere.
+        granted, only_profile = auth_access.resolve_profile(path, account, request.args['profile'])
+        if granted is None:
+            return jsonify({'error': '未找到 / not found'}), 404
+    rows = auth_matches.rows_by_id(path)
     with _TAGS_LOCK:
         tag_data = libtags.load(TAGS_PATH)
     for p in _video_files():
         name = p.stem
+        level = visible.access(name)
+        if level is None:
+            continue
+        meta = rows.get(name.lower())
+        profile_id = meta['profile_id'] if meta else None
+        if only_profile is not None and profile_id != only_profile:
+            continue
         out_dir = OUTPUTS / name
         has_match = (out_dir / 'detections.jsonl').exists()
         has_posture = (out_dir / 'posture' / 'drill_summary.json').exists()
@@ -1483,6 +1627,11 @@ def api_videos():
         videos.append({
             'name': name,
             'filename': p.name,
+            # What the person called the file: the original upload name for an uploaded match; a legacy
+            # video (pre-account) keeps showing its stem, as it always did.
+            'display_name': (meta['original_filename'] if meta and not meta['legacy'] else name),
+            'profile_id': profile_id,
+            'access': level,
             'size_mb': round(p.stat().st_size / 1024 / 1024, 1),
             'has_result': has_match,
             'has_annotations': has_annotations,
@@ -1528,6 +1677,11 @@ def _tags_for_edit():
     try:
         return libtags.load_for_update(TAGS_PATH), None
     except libtags.StoreCorrupt:
+        account = getattr(g, 'account', None)
+        if account is not None and not account.can_admin:
+            # The tag store is shared: a pilot account's edit must not replace the owner's (corrupt) file.
+            print(f'Tag store at {TAGS_PATH} is corrupt; the edit was refused (only the owner may replace it)')
+            return None, (jsonify(_TAG_STORE_UNREADABLE), 500)
         backup = libtags.backup_corrupt(TAGS_PATH)
         print(f'Tag store at {TAGS_PATH} was corrupt; backed up to {backup} '
               'and replaced by this edit')
@@ -1571,9 +1725,21 @@ def api_set_video_tags(video_name):
     return jsonify({'ok': True, 'tags': clean})
 
 
+def _tag_scope(data):
+    """``(mine, others)``: the tag store split into the entries the signed-in account may change (its visible
+    matches; for the owner also tagged stems with no registry row) and everybody else's, which a tag rename or
+    delete must leave exactly as it is (the store is shared by every account)."""
+    account = getattr(g, 'account', None)
+    stems = set(data) if account is not None and account.is_legacy_owner else set()
+    allowed = auth_access.visible_match_ids(auth_context.path(), account, stems | set(_visible_matches().ids()))
+    mine = {stem: tags for stem, tags in data.items() if stem in allowed}
+    others = {stem: tags for stem, tags in data.items() if stem not in allowed}
+    return mine, others
+
+
 @app.route('/api/tags/rename', methods=['POST'])
 def api_rename_tag():
-    """Rename a tag across every video, merging if the target already exists."""
+    """Rename a tag across the signed-in account's videos, merging if the target already exists."""
     body = request.get_json(silent=True) or {}
     old = libtags.normalise(body.get('from'))
     new = libtags.normalise(body.get('to'))
@@ -1584,9 +1750,10 @@ def api_rename_tag():
             data, err = _tags_for_edit()
             if err:
                 return err
-            affected = sum(1 for tags in data.values() if old in tags)
-            merged = any(new in tags for tags in data.values())
-            libtags.save(libtags.rename(data, old, new), TAGS_PATH)
+            mine, others = _tag_scope(data)
+            affected = sum(1 for tags in mine.values() if old in tags)
+            merged = any(new in tags for tags in mine.values())
+            libtags.save({**others, **libtags.rename(mine, old, new)}, TAGS_PATH)
     except OSError as exc:
         print(f'Could not save tag rename {old} -> {new}: {exc}')
         return jsonify(_TAG_SAVE_FAILED), 500
@@ -1595,7 +1762,7 @@ def api_rename_tag():
 
 @app.route('/api/tags/<tag>', methods=['DELETE'])
 def api_delete_tag(tag):
-    """Remove a tag from every video. The videos themselves are untouched."""
+    """Remove a tag from the signed-in account's videos. The videos themselves are untouched."""
     name = libtags.normalise(tag)
     if name is None:
         return jsonify({'error': '标签无效或为保留名 / invalid or reserved tag'}), 400
@@ -1604,8 +1771,9 @@ def api_delete_tag(tag):
             data, err = _tags_for_edit()
             if err:
                 return err
-            affected = sum(1 for tags in data.values() if name in tags)
-            libtags.save(libtags.delete(data, name), TAGS_PATH)
+            mine, others = _tag_scope(data)
+            affected = sum(1 for tags in mine.values() if name in tags)
+            libtags.save({**others, **libtags.delete(mine, name)}, TAGS_PATH)
     except OSError as exc:
         print(f'Could not save tag delete {name}: {exc}')
         return jsonify(_TAG_SAVE_FAILED), 500
@@ -1618,7 +1786,10 @@ def api_stats():
     count = analyzed = rallies = 0
     reliable_runs = suppressed_runs = 0
     score_sum = score_n = 0.0
+    visible = _visible_matches()
     for p in _video_files():
+        if p.stem not in visible:
+            continue
         count += 1
         out = OUTPUTS / p.stem
         has_match = (out / 'detections.jsonl').exists()
@@ -1673,23 +1844,65 @@ def api_models():
                     'hit_detector': _hit_model_weights() is not None})
 
 
+_QUOTA_EXCEEDED = {'error': '本月免费上传额度已用完 / this month\'s free uploads are used up', 'reason': 'quota'}
+_UPLOAD_FAILED = {'error': '上传失败，请重试 / upload failed, please retry'}
+
+
 @app.route('/api/upload', methods=['POST'])
 def api_upload():
-    """上传视频"""
+    """上传视频
+
+    The match gets a new id ``m_<12 hex>`` (spec 3): the file is saved as ``videos/.upload-<id>.part``, its
+    row is inserted (the free plan's monthly quota is re-checked in that transaction), then it is renamed to
+    ``videos/<id><lowercased ext>``. The client's file name is kept only as the display name and never used
+    in a path. The optional form field ``profile_id`` (already checked for profile_write by the enforcer)
+    says whose match it is; without it the match is its uploader's alone.
+    """
     file = request.files.get('file')
     if not file:
         return jsonify({'error': '没有文件'}), 400
     name = file.filename
     if not name:
         return jsonify({'error': '空文件名'}), 400
-    # The client's file name must be a bare name: it is joined to VIDEOS below (PR 2 stops using it in paths).
+    # The client's file name is display text only, but a path-like one is still refused as a bad request.
     if ('/' in name or '\\' in name or '..' in name or '\0' in name or name != name.strip()
             or Path(name).name != name):
         return jsonify({'error': '文件名无效 / invalid file name'}), 400
-    save_path = VIDEOS / name
-    file.save(str(save_path))
-    _ensure_thumbnail(save_path, save_path.stem)
-    return jsonify({'ok': True, 'filename': name, 'size_mb': round(save_path.stat().st_size / 1024 / 1024, 1)})
+    ext = Path(name).suffix.lower()
+    if ext not in VIDEO_EXTS:
+        return jsonify({'error': '不支持的视频格式 / unsupported video format'}), 400
+    account = g.account
+    path = auth_context.path()
+    profile_id = getattr(g, 'profile_id', None) if request.form.get('profile_id') else None
+    if auth_matches.quota_left(path, account) == 0:
+        return jsonify(_QUOTA_EXCEEDED), 403
+    try:
+        VIDEOS.mkdir(exist_ok=True)
+        match_id = auth_matches.new_match_id(path, (VIDEOS, OUTPUTS))
+    except Exception as exc:
+        print(f'upload: no id could be made ({type(exc).__name__})')
+        return jsonify(_UPLOAD_FAILED), 500
+    part = VIDEOS / f'.upload-{match_id}.part'
+    final = VIDEOS / f'{match_id}{ext}'
+    inserted = False
+    try:
+        file.save(str(part))
+        auth_matches.insert_upload(path, account, match_id, name, final.name, profile_id)
+        inserted = True
+        os.replace(str(part), str(final))
+    except auth_matches.QuotaExceeded:
+        part.unlink(missing_ok=True)
+        return jsonify(_QUOTA_EXCEEDED), 403
+    except Exception as exc:
+        print(f'upload of {match_id} failed ({type(exc).__name__})')
+        part.unlink(missing_ok=True)
+        if inserted:
+            auth_matches.remove_row(path, match_id)
+        return jsonify(_UPLOAD_FAILED), 500
+    _ensure_thumbnail(final, match_id)
+    return jsonify({'ok': True, 'id': match_id, 'name': match_id, 'filename': final.name,
+                    'display_name': name, 'profile_id': profile_id,
+                    'size_mb': round(final.stat().st_size / 1024 / 1024, 1)})
 
 
 @app.route('/api/detect', methods=['POST'])
@@ -1897,6 +2110,7 @@ def api_analyze():
         'progress': 0,
         'message': '准备启动...',
         'video_name': video_name,
+        'match_stem': job_id,
         'save_dir': str(save_dir),
         'stage': 'analyzing',
         'updated': time.time(),
@@ -2041,7 +2255,10 @@ def api_status(job_id):
 @app.route('/api/jobs/slots')
 def api_job_slots():
     """How many analyses run at once, and which are running or queued."""
-    return jsonify(_job_slots.snapshot())
+    snapshot = _job_slots.snapshot()
+    for key in ('running', 'queued'):         # only the jobs of matches this account may see
+        snapshot[key] = [job_id for job_id in snapshot[key] if _job_visible(job_id, jobs.get(job_id))]
+    return jsonify(snapshot)
 
 
 @app.route('/api/jobs/<job_id>/cancel', methods=['POST'])
@@ -2473,6 +2690,17 @@ def _forget_stroke_labels(stem):
             print(f'Stroke label cleanup skipped for {stem}: {exc}')
 
 
+def _forget_match_row(stem):
+    """Mark a deleted match's row deleted (a legacy row is dropped: a later CLI run may reuse the stem).
+
+    A new upload's row stays, soft-deleted, so deleting it does not hand back the month's free upload.
+    Never fatal: the files are already gone and a deleted row is invisible to everyone."""
+    try:
+        auth_matches.mark_deleted(auth_context.path(), stem)
+    except Exception as exc:
+        print(f'Match row cleanup skipped for {stem}: {type(exc).__name__}')
+
+
 def _forget_match_record(stem):
     """Drop ``stem``'s match record from the athlete store after its video is deleted.
 
@@ -2552,6 +2780,7 @@ def api_delete(video_name):
             _forget_match_record(stem)
             _forget_rally_labels(stem)
             _forget_stroke_labels(stem)
+            _forget_match_row(stem)
     except Exception:
         return jsonify({'error': '删除失败'}), 500
     return jsonify({'ok': True, 'scope': scope, 'deleted_files': deleted})
@@ -2646,7 +2875,7 @@ def api_posture_analyze():
 
     job_id = 'posture_' + video_path.stem
     job = {'status': 'pending', 'progress': 0, 'message': '准备启动...',
-           'video_name': video_path.stem, 'save_dir': str(save_dir),
+           'video_name': video_path.stem, 'match_stem': video_path.stem, 'save_dir': str(save_dir),
            'updated': time.time()}
     if not _register_job(job_id, job):
         return jsonify(_JOB_BUSY), 409
@@ -2753,7 +2982,7 @@ def kestrel():
 
 # Installed after every route is registered; the policy table lists them all and the enforcer fails
 # closed on an endpoint it does not know (tests/test_auth_route_coverage.py).
-auth_context = auth_enforce.install(app, db_path=lambda: AUTH_DB_PATH)
+auth_context = auth_enforce.install(app, db_path=lambda: AUTH_DB_PATH, job_match=lambda job_id: _job_match(job_id))
 
 
 if __name__ == '__main__':

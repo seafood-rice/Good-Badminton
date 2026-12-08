@@ -2,9 +2,8 @@
 
 PR 1 of `docs/superpowers/specs/2026-12-03-kestrel-phase1-pilot-foundation-design.md` (a draft; plan:
 `docs/superpowers/plans/2026-12-03-kestrel-phase1-pilot-foundation.md`). After this change **every route except the
-page shell, the static files and the sign-in endpoints needs a signed-in session**. In PR 1 only the owner's
-account sees any data: every other account gets empty listings and 404 on every match or profile. Per-user
-libraries arrive in PR 2 and 3.
+page shell, the static files and the sign-in endpoints needs a signed-in session**. Since PR 2 each account sees
+only its own matches and profiles (section 7); coach sharing and "delete my data" arrive in PR 3.
 
 Accounts, sessions and sign-in links live in one SQLite file, `<state root>/data/kestrel.db` (next to
 `athletes.json`; the state root is `GB_STATE_DIR`, or the checkout). Run every command below on the host that runs
@@ -119,3 +118,81 @@ log sender's output (`GB_MAIL_BACKEND=log`), by design.
 - Unsafe methods need the header `X-Kestrel-Client: 1`; the UI adds it. A `curl -X POST` without it returns 403.
 - `python -m pytest tests/test_auth_route_coverage.py` fails when a route has no entry in
   `badminton_analysis/auth/policies.py`, the one file that lists who may call what.
+
+## 7. Plans, quota, profiles and the schema upgrade (PR 2)
+
+Every rule below marked "proposal" is an open question from the spec, not a decision. Each lives as one named
+constant in `badminton_analysis/auth/proposals.py` (and the market rule in `auth/markets.py`), so changing one is a
+one-line edit.
+
+**Inviting a user (proposal: invite-only).** There is no open sign-up. An account exists only after
+`python -m badminton_analysis.auth.cli invite person@example.com`. The person signs in with the emailed link,
+accepts the terms, and on first run is asked to create a profile (for themselves, or for a child they are the
+guardian of).
+
+**Plans (proposal).** `free` and `paid`, set by hand: `python -m badminton_analysis.auth.cli set-plan <email> paid`.
+- `strategy_report` is the only paid-only feature. A free account sees the strategy panel with a note instead of the
+  Generate button, the server answers regenerate with 403 `{"reason": "plan"}`, and no strategy job is queued when
+  that account's match finishes. Everything else works on both plans.
+- Free quota: 2 new uploads per calendar month (UTC). A third upload answers 403 `{"reason": "quota"}` with a
+  bilingual message. Soft-deleted uploads still count (no refund by deleting). `paid` is unlimited.
+- Stroke and rally label writes, and the model, retrain and pipeline routes, stay admin-only (proposal), and only the
+  owner is an admin.
+
+**Profiles.** A profile is an athlete an account manages: "me", or a child the account is the guardian of. The top
+bar switcher filters the library (`/api/videos?profile=<id>`) and the upload goes to the selected profile.
+- Age gate (proposal, market `AU`): a person is a minor when the current year minus the birth year is 18 or less
+  (only the year is stored, so this is conservative). "Me" with a minor birth year is refused (400 `minor`); "my
+  child" with an adult birth year is refused (400 `adult`); a child needs the guardian consent box (400
+  `guardian_consent`), which records a consent row (version `guardian-1`). The child has no account.
+- Legacy profiles: the owner's five athletes have `birth_year` NULL and are treated as adults (proposal). Nothing
+  asks the owner for a birth year.
+- At most 10 profiles per account. Names are unique among the profiles the account can see.
+
+**Upload ids.** A new upload is stored as `videos/m_<12 hex>.<ext>`; the file name the person chose is only kept as
+the display name (`matches.original_filename`). Two accounts uploading `IMG_1270.mov` get two different ids and
+never see each other's. The client file name is never used in a path.
+
+**The schema upgrade on deploy.** `SCHEMA_VERSION` is now 4. `ensure_schema` runs the steps once at app start (and
+again harmlessly):
+- v3 sets the legacy owner's plan from `free` to `paid` so strategy reports keep running for the owner (a later
+  `migrate` run promoting an existing account to owner sets `paid` too).
+- v4 adds a unique index on `matches(id)` ignoring case (ids are folder names and Windows folders ignore case). If
+  two existing rows already differ only by case the app refuses to start with `SchemaConflict` and lists them;
+  nothing is changed, so remove or rename the duplicate by hand and start again. The live database has none.
+
+Nothing else changes: the 31 legacy matches keep `profile_id` NULL and the owner as uploader, and the five profiles
+stay as they are.
+
+**Deploy steps and rollback.** The upgrade is one way: PR 1 code refuses a version-3 or later database (it answers
+503, `SchemaTooNew`), so rolling the code back needs the database back too.
+1. Stop the app (or `docker compose -p kestrel stop app`) and copy `data/kestrel.db` (on the NAS state root:
+   `K:\kestrel\data\kestrel.db`) to `kestrel.db.before-pr2`.
+2. Deploy the new image or code and start it. The upgrade runs at start.
+3. Run the check below.
+To roll back: stop the app, put `kestrel.db.before-pr2` back as `kestrel.db`, and start the previous image. Anything
+written after the upgrade (new accounts, uploads, profiles) is lost with the copy; uploaded files stay on disk
+under `videos/m_...` with no row, so only the owner would reach them.
+
+Check after the restart:
+
+```powershell
+python -c "import sqlite3; c=sqlite3.connect(r'K:\kestrel\data\kestrel.db'); print(c.execute('select version from schema_meta').fetchall(), c.execute('select email, plan from accounts').fetchall())"
+```
+
+The version should read 3 and the owner's plan `paid`. Take a copy of `kestrel.db` first if you want a rollback.
+
+**What each account sees.** `/api/videos`, `/api/stats`, athletes, the insights overview and the job lists are
+filtered per account: a match is visible to its uploader and to the accounts with an active owner or guardian grant
+on its profile (a coach grant is read-only, from PR 3). Anything with no registry row at all (a CLI run, a folder
+copied in by hand) belongs to the legacy owner alone. The owner never sees another account's registered matches.
+`GET /api/profiles` lists only the account's own profiles.
+
+**Legacy matches have no profile.** The 31 matches that existed before the pilot have no profile until you assign
+one (`PUT /api/matches/<id>/profile` with `{"profile_id": "<athlete id>"}`; `null` clears it, an empty string is
+refused). Picking a profile in the top bar shows only the matches assigned to it, so on the owner's account a
+profile looks empty until then. The switcher's first entry, "All matches" (also the default when nothing is
+remembered), applies no profile filter and shows everything the account can see.
+
+**Known limits.** Tag rename and delete change only the acting account's videos (the owner's and the owner's unregistered ones). Athletes the owner adds through
+`POST /api/athletes` get no profile row, so they appear in the owner's lists but not in the switcher.

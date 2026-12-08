@@ -125,7 +125,7 @@ export function tagLabel(tag, lang) {
 
 function searchText(row, lang) {
   const r = obj(row);
-  const parts = [r.stem, str(obj(r.video).filename)];
+  const parts = [r.stem, str(obj(r.video).filename), str(obj(r.video).display_name)];
   if (r.kind === 'match') {
     const { title, sub } = rowTitle(r, lang);
     parts.push(title, sub);

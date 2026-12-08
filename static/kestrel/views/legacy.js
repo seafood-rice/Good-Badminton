@@ -6,6 +6,7 @@ import { formatHash } from '../core/router.js';
 import { t } from '../core/i18n.js';
 import { api } from '../core/api.js';
 import { prefs, PREF_KEYS, normLang, legacyTheme } from '../core/prefs.js';
+import { uploadProfile } from '../core/profiles.js';
 
 const MODES = ['match', 'posture'];
 // A stem is interpolated into legacy HTML strings; a hash-supplied stem must not carry markup.
@@ -90,6 +91,10 @@ export async function mount(container, ctxOrRoute) {
   async function render(next) {
     route = next;
     if (route.name === 'new') {
+      if (typeof L.setUploadProfile === 'function') {
+        const st = ctx.store && typeof ctx.store.get === 'function' ? ctx.store.get() : {};
+        L.setUploadProfile(uploadProfile(Array.isArray(st.profiles) ? st.profiles : [], st.profile || ''));
+      }
       L.mountNew(host);
       return;
     }

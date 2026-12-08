@@ -33,17 +33,48 @@ class AuthEnv:
     @property
     def owner(self):
         if self._owner is None:
-            owner = accounts.create_account(self.db_path, OWNER_EMAIL, is_admin=True, is_legacy_owner=True)
+            # plan 'paid', like the live owner after the schema upgrade (db.py v3): the owner keeps strategy reports
+            owner = accounts.create_account(self.db_path, OWNER_EMAIL, is_admin=True, is_legacy_owner=True,
+                                            plan='paid')
             accounts.record_terms(self.db_path, owner.id, accounts.TERMS_VERSION)
             self._owner = owner
         return self._owner
 
-    def account(self, email='someone@example.test', *, admin=False, terms=True):
+    def account(self, email='someone@example.test', *, admin=False, terms=True, plan='free'):
         """A second account (not the legacy owner)."""
-        account = accounts.create_account(self.db_path, email, is_admin=admin)
+        account = accounts.create_account(self.db_path, email, is_admin=admin, plan=plan)
         if terms:
             accounts.record_terms(self.db_path, account.id, accounts.TERMS_VERSION)
         return account
+
+    # ------------------------------------------------------- profiles and matches (rows only)
+    def add_profile(self, owner, profile_id, *, relation='owner', birth_year=None, guardian_managed=False,
+                    deleted=False):
+        """A profile row plus ``owner``'s grant on it (no athletes.json entry; tests that need names add one)."""
+        with db.tx(self.db_path) as conn:
+            conn.execute('INSERT INTO profiles(id, birth_year, country, guardian_managed, created_by, created_at, '
+                         'deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                         (profile_id, birth_year, 'AU', int(guardian_managed), owner.id, '2026-12-01T00:00:00Z',
+                          '2026-12-02T00:00:00Z' if deleted else None))
+            conn.execute('INSERT INTO profile_access(profile_id, account_id, relation, granted_by, granted_at) '
+                         'VALUES (?, ?, ?, ?, ?)', (profile_id, owner.id, relation, owner.id, '2026-12-01T00:00:00Z'))
+        return profile_id
+
+    def grant(self, profile_id, account, relation, *, revoked=False):
+        with db.tx(self.db_path) as conn:
+            conn.execute('INSERT INTO profile_access(profile_id, account_id, relation, granted_by, granted_at, '
+                         'revoked_at) VALUES (?, ?, ?, ?, ?, ?)',
+                         (profile_id, account.id, relation, account.id, '2026-12-01T00:00:00Z',
+                          '2026-12-02T00:00:00Z' if revoked else None))
+
+    def add_match(self, uploader, match_id, profile_id=None, *, legacy=False, deleted=False,
+                  original_filename=None, created_at='2026-12-01T00:00:00Z'):
+        with db.tx(self.db_path) as conn:
+            conn.execute('INSERT INTO matches(id, uploaded_by, profile_id, original_filename, video_file, legacy, '
+                         'created_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                         (match_id, uploader.id, profile_id, original_filename or f'{match_id}.mp4',
+                          f'{match_id}.mp4', int(legacy), created_at, '2026-12-02T00:00:00Z' if deleted else None))
+        return match_id
 
     def session_for(self, account):
         if account.id not in self._sessions:

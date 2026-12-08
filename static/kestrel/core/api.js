@@ -176,7 +176,9 @@ export const endpoints = {
   squads: () => '/api/squads',
   squad: (id) => '/api/squads/' + enc(id),
   match: (stem) => '/api/matches/' + enc(stem),
-  videos: () => '/api/videos',
+  videos: (q) => '/api/videos' + qs({ profile: q && q.profile }),
+  profiles: () => '/api/profiles',
+  matchProfile: (stem) => '/api/matches/' + enc(stem) + '/profile',
   videoTags: (stem) => '/api/videos/' + enc(stem) + '/tags',
   tagRename: () => '/api/tags/rename',
   tag: (name) => '/api/tags/' + enc(name),
@@ -236,7 +238,16 @@ export const api = {
   deleteSquad: (id, opts) => sendJSON('DELETE', endpoints.squad(id), undefined, opts),
   match: (stem, opts) => getJSON(endpoints.match(stem), opts),
   saveMatch: (stem, record, opts) => sendJSON('PUT', endpoints.match(stem), record, opts),
-  videos: (opts) => getJSON(endpoints.videos(), opts),
+  // opts.profile (a profile id) filters the library to that profile's matches; a profile the account cannot see is a 404.
+  // Rows carry display_name (what the file was called when uploaded), profile_id and access ('write' | 'read').
+  videos: (opts) => getJSON(endpoints.videos(opts), opts),
+  // Profiles (pilot accounts, spec 2026-12-03 section 7). profiles -> {profiles: [{id, name, relation, kind, birth_year,
+  // guardian_managed}]}. createProfile takes {for: 'self' | 'child', name, birth_year, guardian_consent_version?} and
+  // answers 201 with the row, or a 400/409 whose body.reason names the problem (minor, adult, guardian_consent,
+  // duplicate, exists, limit). setMatchProfile assigns a match to a profile (null clears it).
+  profiles: (opts) => getJSON(endpoints.profiles(), opts),
+  createProfile: (body, opts) => sendJSON('POST', endpoints.profiles(), body, opts),
+  setMatchProfile: (stem, profileId, opts) => sendJSON('PUT', endpoints.matchProfile(stem), { profile_id: profileId }, opts),
   // Library tools (the merged Matches page): whole-list tag replacement, tag rename / delete across videos, and the
   // "all" delete scope (source video + every output) with its preview. A 409 from deleteVideo means a job is running.
   setTags: (stem, tags, opts) => sendJSON('PUT', endpoints.videoTags(stem), { tags }, opts),
