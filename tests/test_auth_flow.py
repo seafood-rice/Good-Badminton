@@ -186,9 +186,10 @@ def test_an_unreadable_accounts_database_refuses_instead_of_waving_through(auth_
 
 
 def test_a_read_only_grant_cannot_write(auth_env, monkeypatch):
-    """Coach shares arrive in PR 3; the enforcer already turns a 'read' grant into 403 read_only."""
+    """Coach shares arrive in PR 3; the enforcer already turns a 'read' grant into 403 read_only.
+    (A real coach grant is exercised in tests/test_auth_access.py.)"""
     other = auth_env.client(auth_env.account('coach@example.test'))
-    monkeypatch.setattr(access, 'match_access', lambda account, match_id: access.READ)
+    monkeypatch.setattr(access, 'resolve_match', lambda path, account, match_id: (access.READ, match_id))
     write = other.post('/api/delete/clip', json={'scope': 'all'})
     assert write.status_code == 403 and write.get_json()['reason'] == 'read_only'
     read = other.get('/api/insights/video/clip')
@@ -232,7 +233,8 @@ def test_the_owner_sees_the_library_and_other_accounts_see_none(auth_env, librar
     assert other.get('/api/videos').get_json() == []
     assert other.get('/api/stats').get_json() == {'videos': 0, 'analyzed': 0, 'rallies': 0, 'avg_technique_score': None}
     assert other.get('/api/jobs').get_json() == []
-    assert other.get('/api/jobs/slots').get_json() == {'max_jobs': 0, 'running': [], 'queued': []}
+    slots = other.get('/api/jobs/slots').get_json()
+    assert slots['running'] == [] and slots['queued'] == [] and slots['max_jobs'] == owner.get('/api/jobs/slots').get_json()['max_jobs']
     assert other.get('/api/athletes').get_json() == {'athletes': [], 'squads': []}
     overview = other.get('/api/insights/overview').get_json()
     assert set(overview) == set(owner.get('/api/insights/overview').get_json())
@@ -249,8 +251,7 @@ def test_other_accounts_cannot_write_to_the_owners_matches(auth_env, library):
                               ('put', '/api/videos/clip/tags', {'tags': ['x']}),
                               ('post', '/api/analyze', {'video': 'clip.mp4'}),
                               ('delete', '/api/output/clip/anything', None),
-                              ('put', '/api/matches/clip', {}),
-                              ('post', '/api/upload', None)):
+                              ('put', '/api/matches/clip', {})):
         resp = getattr(other, method)(url, json=body) if body is not None else getattr(other, method)(url)
         assert resp.status_code == 404, (method, url, resp.status_code)
     assert (videos / 'clip.mp4').exists() and (outputs / 'clip').exists()
@@ -304,7 +305,9 @@ def test_upload_rejects_path_names(auth_env, tmp_path, monkeypatch):
         assert resp.status_code == 400, name
     assert list(videos.iterdir()) == [] and not (tmp_path / 'evil.mp4').exists()
     ok = owner.post('/api/upload', data={'file': (io.BytesIO(b'x'), 'match 1.mp4')}, content_type='multipart/form-data')
-    assert ok.status_code == 200 and (videos / 'match 1.mp4').exists()
+    # PR 2: the client's name is display text only; the file is saved under a new id (tests/test_auth_access.py).
+    assert ok.status_code == 200 and not (videos / 'match 1.mp4').exists()
+    assert ok.get_json()['display_name'] == 'match 1.mp4' and (videos / ok.get_json()['filename']).exists()
 
 
 # --------------------------------------------------------------------------- QA review fixes

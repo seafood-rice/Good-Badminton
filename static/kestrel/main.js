@@ -12,6 +12,7 @@ import { prefs, PREF_KEYS, normLang, normTheme, legacyTheme } from './core/prefs
 import { api, installClientHeader, setAuthHandler } from './core/api.js';
 import { t } from './core/i18n.js';
 import { el, prefersReduced, isTyping } from './shell/dom.js';
+import { ALL as ALL_PROFILES, normProfiles, resolveSelected, needsFirstProfile } from './core/profiles.js';
 import { createRail, runningCount, activeCount } from './shell/rail.js';
 import { createTopbar, scopeFallback } from './shell/topbar.js';
 import { createPalette } from './shell/palette.js';
@@ -76,7 +77,9 @@ function safeDestroy(instance) {
 
 /**
  * Mount the shell into `root` (#app) and start the router. Returns {store, router, dispatch}.
- * opts.onSignOut: when given, the top bar shows a sign-out button that calls it.
+ * opts.onSignOut: when given, the top bar shows a sign-out button that calls it. opts.profiles: the account's profiles
+ * when the caller already loaded them (normProfiles rows); otherwise the shell loads them. The selected profile
+ * (store key `profile`, '' = all matches; remembered in prefs) filters the library: /api/videos?profile=<id>.
  */
 export function start(root, opts = {}) {
   if (!root) return null;
@@ -107,6 +110,8 @@ export function start(root, opts = {}) {
     jobs: [],
     jobsStatus: 'idle',
     collapsed: prefs.get(PREF_KEYS.rail) === 'collapsed',
+    profiles: Array.isArray(opts.profiles) ? opts.profiles : null,
+    profile: Array.isArray(opts.profiles) ? resolveSelected(opts.profiles, prefs.get(PREF_KEYS.profile, ALL_PROFILES)) : ALL_PROFILES,
   });
 
   // ---- router ----
@@ -165,6 +170,8 @@ export function start(root, opts = {}) {
     onToggleTheme: () => setTheme(store.get().theme === 'day' ? 'night' : 'day'),
     onNotifications: () => router.navigate(formatHash('pipeline')),
     onSignOut: opts.onSignOut,
+    onProfile: (id) => setProfile(id),
+    onAddChild: () => openAddChild(),
   });
   const ground = createGround();
   const viewRoot = el('main', { id: 'k-view', class: 'k-view', tabindex: '-1' });
@@ -175,12 +182,14 @@ export function start(root, opts = {}) {
     const s = store.get();
     skip.textContent = t('a11y.skip', s.lang);
     rail.update({ route: s.route, lang: s.lang, theme: s.theme, scope: s.scope, jobs: s.jobs, collapsed: s.collapsed });
-    topbar.update({ lang: s.lang, theme: s.theme, scope: s.scope, athletes: s.athletes, running: runningCount(s.jobs) });
+    topbar.update({ lang: s.lang, theme: s.theme, scope: s.scope, athletes: s.athletes, running: runningCount(s.jobs),
+      profiles: s.profiles, profile: s.profile });
     ground.update(s.route);
   }
 
   store.subscribe((s, prev) => {
-    if (s.jobs !== prev.jobs || s.athletes !== prev.athletes || s.theme !== prev.theme || s.collapsed !== prev.collapsed) {
+    if (s.jobs !== prev.jobs || s.athletes !== prev.athletes || s.theme !== prev.theme || s.collapsed !== prev.collapsed
+        || s.profiles !== prev.profiles || s.profile !== prev.profile) {
       paintShell();
     }
   });
@@ -244,8 +253,51 @@ export function start(root, opts = {}) {
     return athletesReq;
   }
 
+  // ---- profiles: the account's own, its children and (later) shared ones; the selection filters the library ----
+  function loadProfiles() {
+    return api.profiles({ timeout: 15000 })
+      .then((data) => {
+        const list = normProfiles(data);
+        const profile = resolveSelected(list, store.get().profile);
+        store.set({ profiles: list, profile });
+        if (profile !== store.get().profile) prefs.set(PREF_KEYS.profile, profile);
+        return list;
+      })
+      .catch(() => store.get().profiles);
+  }
+
+  /** Pick a profile ('' = all matches): remember it, then re-render the view so the library follows. */
+  function setProfile(id) {
+    const next = resolveSelected(store.get().profiles || [], id);
+    if (next === store.get().profile) return;
+    prefs.set(PREF_KEYS.profile, next);
+    store.set({ profile: next, videos: null });
+    paintShell();
+    dispatch({ force: true, keepScroll: true });
+  }
+
+  let addChildHost = null;
+  function openAddChild() {
+    if (addChildHost) return;
+    const L = store.get().lang;
+    addChildHost = el('div', { class: 'pf-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('profile.child.title', L) });
+    document.body.appendChild(addChildHost);
+    const close = () => { if (addChildHost) { addChildHost.remove(); addChildHost = null; } };
+    import('./views/profile_form.js').then((mod) => {
+      if (!addChildHost) return;
+      mod.mountProfileForm(addChildHost, {
+        lang: L, api, mode: 'child',
+        onCancel: close,
+        onCreated: (created) => {
+          close();
+          loadProfiles().then(() => { if (created && created.id) setProfile(created.id); });
+        },
+      });
+    }).catch(close);
+  }
+
   function loadVideos() {
-    return api.videos({ timeout: 15000 })
+    return api.videos({ timeout: 15000, profile: store.get().profile })
       .then((vids) => {
         store.set({ videos: Array.isArray(vids) ? vids : [] });
         return store.get().videos;
@@ -546,6 +598,7 @@ export function start(root, opts = {}) {
   paintShell();
   dispatch();
   loadAthletes();
+  if (!Array.isArray(store.get().profiles)) loadProfiles();
   pollJobs();
   return { store, router, dispatch };
 }
@@ -581,9 +634,27 @@ export async function bootstrap(root) {
     try { await api.logout(); } catch (e) { /* the cookie may already be gone; reload shows the login screen */ }
     location.reload();
   };
-  const run = () => {
+  const run = async () => {
     setAuthHandler(() => location.reload());
-    return start(root, { onSignOut: signOut });
+    // An account with no profile creates one first (its own, or a child's); a failed lookup just starts the shell.
+    let profiles = null;
+    try {
+      profiles = normProfiles(await api.profiles({ timeout: 15000 }));
+    } catch (e) {
+      profiles = null;
+    }
+    if (profiles && needsFirstProfile(profiles)) {
+      const form = await import('./views/profile_form.js');
+      form.mountProfileForm(root, {
+        lang: lang0, api, mode: 'choose', first: true, onSignOut: signOut,
+        onCreated: (created) => {
+          if (created && created.id) prefs.set(PREF_KEYS.profile, created.id);
+          run();
+        },
+      });
+      return null;
+    }
+    return start(root, { onSignOut: signOut, profiles });
   };
   if (me && me.needs_terms) {
     const login = await import('./views/login.js');

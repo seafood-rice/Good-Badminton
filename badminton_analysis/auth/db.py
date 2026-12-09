@@ -10,7 +10,9 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+from . import proposals
+
+SCHEMA_VERSION = 4
 
 _SCHEMA_V1 = """
 CREATE TABLE IF NOT EXISTS accounts(
@@ -95,8 +97,20 @@ CREATE TABLE IF NOT EXISTS link_requests(ip TEXT NOT NULL, at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS link_requests_ip ON link_requests(ip, at);
 """
 
-# Seeded by the schema (proposal): the one paid-only feature of the pilot.
-_SEED_FEATURES = (('strategy_report', 1, 1),)
+# v3 (PR 2, multi-tenant): the strategy report becomes a paid-only feature (proposals.PAID_ONLY_FEATURES), so the
+# legacy owner's account moves from the default 'free' to 'paid' and keeps its reports. Runs once per database
+# (the version is bumped); the owner can still be set back with ``cli set-plan``.
+_V3_OWNER_PLAN = "UPDATE accounts SET plan = 'paid' WHERE is_legacy_owner = 1 AND plan = 'free'"
+
+# v4 (PR 2 review): a match id is unique ignoring case. The ids are folder names, and Windows folders ignore case
+# while the row key above did not, so ``M_ABC`` and ``m_abc`` could be two rows for one folder. The step first
+# looks for rows that already collide and refuses to run (SchemaConflict) rather than guess which one to drop.
+_V4_MATCH_ID_NOCASE = "CREATE UNIQUE INDEX IF NOT EXISTS matches_id_nocase ON matches(id COLLATE NOCASE)"
+_V4_COLLISIONS = ("SELECT lower(id) AS k, group_concat(id, ', ') AS ids FROM matches "
+                  "GROUP BY lower(id) HAVING COUNT(*) > 1")
+
+# Seeded by the schema (proposal): the paid-only features of the pilot.
+_SEED_FEATURES = tuple((key, 1, 1) for key in proposals.PAID_ONLY_FEATURES)
 
 _ready = set()
 _ready_lock = threading.Lock()
@@ -104,6 +118,10 @@ _ready_lock = threading.Lock()
 
 class SchemaTooNew(RuntimeError):
     """The database was written by a newer Kestrel than this one."""
+
+
+class SchemaConflict(RuntimeError):
+    """An upgrade step found rows it cannot reconcile on its own (listed in the message); nothing was changed."""
 
 
 def connect(path):
@@ -150,6 +168,18 @@ def ensure_schema(path):
         if current is None or current < 2:
             conn.executescript(_SCHEMA_V2)
             conn.execute('UPDATE schema_meta SET version = 2')
+        if current is None or current < 3:
+            conn.execute(_V3_OWNER_PLAN)
+            conn.execute('UPDATE schema_meta SET version = 3')
+        if current is None or current < 4:
+            clash = conn.execute(_V4_COLLISIONS).fetchall()
+            if clash:
+                conn.commit()
+                listed = '; '.join(row['ids'] for row in clash)
+                raise SchemaConflict(f'{path}: match ids that differ only by case ({listed}); '
+                                     'remove or rename the duplicate rows by hand, then start again')
+            conn.execute(_V4_MATCH_ID_NOCASE)
+            conn.execute('UPDATE schema_meta SET version = 4')
         conn.executemany('INSERT OR IGNORE INTO features(key, paid_only, enabled) VALUES (?, ?, ?)',
                          _SEED_FEATURES)
         conn.commit()

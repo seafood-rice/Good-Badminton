@@ -613,13 +613,19 @@ function singlesPeek(stem, rec, ins, athletes, athleteId) {
  * falls back to its side label) and the video name is the subtitle; with no names at all every row would read
  * "Lower side vs. Upper side", so the video name is the title and the side labels the muted subtitle.
  */
+/** Pure: what to call a video: the upload's own file name (/api/videos `display_name`) when it has one, else the stem. */
+export function shownName(row) {
+  const r = obj(row);
+  return str(obj(r.video).display_name) || str(r.stem);
+}
+
 export function rowTitle(row, lang) {
   const r = obj(row);
   if (r.doubles) return doublesRowTitle(r, lang);
   const a = r.side || 'lower';
   const sides = { a: t('ws.side.' + a, lang), b: t('ws.side.' + otherSide(a), lang) };
-  if (!r.athlete && !r.opponent) return { title: str(r.stem), sub: t('mv.sides_sub', lang, sides) };
-  return { title: t('mv.vs', lang, { a: r.athlete || sides.a, b: r.opponent || sides.b }), sub: str(r.stem) };
+  if (!r.athlete && !r.opponent) return { title: shownName(r), sub: t('mv.sides_sub', lang, sides) };
+  return { title: t('mv.vs', lang, { a: r.athlete || sides.a, b: r.opponent || sides.b }), sub: shownName(r) };
 }
 
 const IDENTITY_LABEL = /^P\d{1,2}$/;
@@ -644,7 +650,7 @@ function doublesRowTitle(r, lang) {
     const other = team ? (team === 1 ? 2 : 1) : null;
     const a = own || (team && teams[team - 1]) || label(team);
     const b = r.opponent || (other && teams[other - 1]) || label(other);
-    return { title: t('mv.vs', lang, { a, b }), sub: str(r.stem) };
+    return { title: t('mv.vs', lang, { a, b }), sub: shownName(r) };
   }
   if (teams.some(hasRealName)) {
     return {
@@ -978,7 +984,8 @@ export function mount(container, ctx = {}) {
   function titleOf(r) {
     if (r.kind !== 'video') return rowTitle(r, lang);
     const file = str(obj(r.video).filename);
-    return { title: r.stem, sub: file && file !== r.stem ? file : '' };
+    const shown = shownName(r);
+    return { title: shown, sub: file && file !== shown && file !== r.stem ? file : '' };
   }
 
   /** One sub-row of an expanded split match: part label, video, side, tech index, status, Open and (parts 2+) Link. */
@@ -1930,7 +1937,7 @@ export function mount(container, ctx = {}) {
     try {
       const [data, videos] = await Promise.all([
         api.overview({ athlete: sc.athlete, squad: sc.squad, range: 'all' }, opts),
-        api.videos(opts).then((v) => (Array.isArray(v) ? v : null), (e) => (e && e.kind === 'aborted' ? Promise.reject(e) : null)),
+        api.videos({ ...opts, profile: storeState(state.ctx).profile }).then((v) => (Array.isArray(v) ? v : null), (e) => (e && e.kind === 'aborted' ? Promise.reject(e) : null)),
       ]);
       if (state.destroyed || mine !== reqId) return;
       const scoped = !!(sc.athlete || sc.squad);

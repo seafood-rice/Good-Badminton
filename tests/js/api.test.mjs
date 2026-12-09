@@ -235,3 +235,11 @@ test('isCrossOrigin without a page origin (Node)', () => {
   assert.equal(isCrossOrigin('https://a.example/x', ''), true);
   assert.equal(isCrossOrigin('//a.example/x', ''), true);
 });
+
+test('profile endpoints and the library profile filter', () => {
+  assert.equal(endpoints.videos(), '/api/videos');
+  assert.equal(endpoints.videos({}), '/api/videos');
+  assert.equal(endpoints.videos({ profile: 'a b' }), '/api/videos?profile=a%20b');
+  assert.equal(endpoints.profiles(), '/api/profiles');
+  assert.equal(endpoints.matchProfile('m_1a2b'), '/api/matches/m_1a2b/profile');
+});

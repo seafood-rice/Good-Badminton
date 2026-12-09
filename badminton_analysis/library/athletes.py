@@ -109,9 +109,12 @@ def normalise_name(raw):
     return clean
 
 
-def _name_taken(registry, name, ignore_id=None):
+def _name_taken(registry, name, ignore_id=None, among=None):
+    """True when another entry has this name (case-folded). ``among``: only these ids count (the entries a
+    signed-in account can see, so two accounts may each have a "Tom"); ``None`` means every entry."""
     folded = name.casefold()
-    return any(entry_id != ignore_id and entry["name"].casefold() == folded
+    return any(entry_id != ignore_id and (among is None or entry_id in among)
+               and entry["name"].casefold() == folded
                for entry_id, entry in registry.items())
 
 
@@ -599,12 +602,14 @@ def _known_squad(data, squad_id):
     return isinstance(squad_id, str) and squad_id in data["squads"]
 
 
-def add_athlete(data, name, squad_id=None):
-    """``(new_data, athlete_id)``; ValueError ``invalid``/``duplicate``/``unknown_squad``."""
+def add_athlete(data, name, squad_id=None, among=None):
+    """``(new_data, athlete_id)``; ValueError ``invalid``/``duplicate``/``unknown_squad``.
+
+    ``among``: the athlete ids a duplicate name is checked against (default: all of them)."""
     clean = normalise_name(name)
     if clean is None:
         raise ValueError("invalid")
-    if _name_taken(data["athletes"], clean):
+    if _name_taken(data["athletes"], clean, among=among):
         raise ValueError("duplicate")
     if squad_id is not None and not _known_squad(data, squad_id):
         raise ValueError("unknown_squad")
@@ -614,8 +619,9 @@ def add_athlete(data, name, squad_id=None):
     return out, athlete_id
 
 
-def update_athlete(data, athlete_id, *, name=_UNSET, squad_id=_UNSET):
+def update_athlete(data, athlete_id, *, name=_UNSET, squad_id=_UNSET, among=None):
     """New data with the given fields changed; omitted fields are untouched.
+    ``among``: as for ``add_athlete``.
 
     ``squad_id=None`` clears the squad. KeyError for an unknown athlete,
     ValueError ``invalid``/``duplicate``/``unknown_squad`` as for ``add_athlete``.
@@ -627,7 +633,7 @@ def update_athlete(data, athlete_id, *, name=_UNSET, squad_id=_UNSET):
         clean = normalise_name(name)
         if clean is None:
             raise ValueError("invalid")
-        if _name_taken(data["athletes"], clean, ignore_id=athlete_id):
+        if _name_taken(data["athletes"], clean, ignore_id=athlete_id, among=among):
             raise ValueError("duplicate")
     if squad_id is not _UNSET and squad_id is not None and not _known_squad(data, squad_id):
         raise ValueError("unknown_squad")

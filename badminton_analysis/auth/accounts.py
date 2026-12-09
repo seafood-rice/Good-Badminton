@@ -65,16 +65,18 @@ def _from_row(row):
                    is_legacy_owner=bool(row['is_legacy_owner']), created_at=row['created_at'])
 
 
-def create_account(path, email, *, is_admin=False, is_legacy_owner=False, country='AU', locale='en'):
+def create_account(path, email, *, is_admin=False, is_legacy_owner=False, country='AU', locale='en', plan='free'):
     """Insert an account; ``EmailTaken`` when the address (any case) already has one."""
     email = normalize_email(email)
+    if plan not in PLANS:
+        raise ValueError('plan')
     account_id = 'acc_' + secrets.token_hex(8)
     try:
         with db.tx(path) as conn:
             conn.execute(
-                'INSERT INTO accounts(id, email, country, locale, is_admin, is_legacy_owner, created_at) '
-                'VALUES (?, ?, ?, ?, ?, ?, ?)',
-                (account_id, email, country, locale, int(bool(is_admin)), int(bool(is_legacy_owner)),
+                'INSERT INTO accounts(id, email, country, locale, plan, is_admin, is_legacy_owner, created_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                (account_id, email, country, locale, plan, int(bool(is_admin)), int(bool(is_legacy_owner)),
                  _now_iso()))
     except sqlite3.IntegrityError as exc:
         if 'accounts.email' in str(exc):

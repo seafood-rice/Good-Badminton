@@ -59,37 +59,60 @@ New package `badminton_analysis/auth/`.
 
 ## PR 2: multi-tenant (stacked on PR 1)
 
-1. **`auth/access.py`**: `can_read_match(account, id)`, `can_write_match`, `visible_match_ids(account)`,
+1. [x] **`auth/access.py`**: `can_read_match(account, id)`, `can_write_match`, `visible_match_ids(account)`,
    `can_read_profile`, `can_write_profile`, `visible_profile_ids(account)`, using `matches` + `profile_access` +
    the legacy-owner fallback; deleted rows invisible. Tests: `tests/test_auth_access.py` (owner, guardian, coach,
    stranger, uploader, legacy, deleted).
-2. **Upload ids**: `/api/upload` requires `profile_id` (profile_write), checks the free quota, saves to
+2. [x] **Upload ids**: `/api/upload` requires `profile_id` (profile_write), checks the free quota, saves to
    `.upload-<id>.part`, inserts the row, renames. `/api/videos` and `/api/stats` filter by `visible_match_ids`, add
    `display_name`, `profile_id`, `access`; `?profile=` filter. Tests: two accounts upload `IMG_1270.mov`, get two
    ids, each sees only their own.
-3. **Filtered blueprints**: optional `visible_stem` / `visible_profile` getters on `insights_routes.register`
+3. [x] **Filtered blueprints**: optional `visible_stem` / `visible_profile` getters on `insights_routes.register`
    (overview `_run_stems`, the store reduced to visible matches, unseen `athlete` -> 404; `/api/jobs` rows) and
    `athletes_routes.register` (list, match counts). `/api/jobs/slots` ids filtered. A test asserts `app.py`
    passes every getter.
-4. **Profiles and age gate**: `badminton_analysis/web/profiles_routes.py` `GET/POST /api/profiles`,
+4. [x] **Profiles and age gate**: `badminton_analysis/web/profiles_routes.py` `GET/POST /api/profiles`,
    `PUT /api/matches/<id>/profile`; `auth/markets.py` constant and `is_minor(birth_year, country, today)`;
    guardian consent row. `library/athletes.py` `among=` for name uniqueness. `PUT /api/matches/<id>` athlete-id and
    `part_of` checks. Tests: `tests/test_profiles_routes.py` (self adult ok, self minor 400, child minor ok with
    consent, child without consent 400, child adult 400, guardian reads/writes the child's matches, the child has no
    account).
-5. **Plan flag**: `auth/flags.py` `is_enabled`; strategy queueing on job completion checks
+5. [x] **Plan flag**: `auth/flags.py` `is_enabled`; strategy queueing on job completion checks
    `is_enabled('strategy_report', uploader)`; the strategy regenerate route returns 403 `reason: plan` when off.
    Tests: `tests/test_auth_flags.py`.
    Carry-overs from the PR 1 review: (a) compare ids case-insensitively (Windows folders ignore case) and make routes
    use `g.match_id` (the cleaned id) instead of re-reading the URL; (b) record each job's match stem when it is
    queued and look it up, instead of parsing `posture_` / `strategy_` prefixes from the id (a video named
    `posture_x.mp4` has the match job id `posture_x`, which `job_target` reads as match `x`).
-6. **Admin-only labels and models**: policy levels from spec 5.2 (already declared in PR 1; tests added here with a
+6. [x] **Admin-only labels and models**: policy levels from spec 5.2 (already declared in PR 1; tests added here with a
    non-admin account).
-7. **UI**: profile switcher in the top bar (`shell/topbar.js`), "Add a child" form, upload asks which profile,
+7. [x] **UI**: profile switcher in the top bar (`shell/topbar.js`), "Add a child" form, upload asks which profile,
    library shows `display_name`. Strings `profile.*`. Node tests for the switcher model.
-8. **Verify**: two-account isolation test (`tests/test_auth_isolation.py`: account B gets 404 on every A match and
+8. [x] **Verify** (2026-12-08: full pytest 3139 passed / 1 skipped, node 594 passed, live two-account check on port
+   5071 with a scratch state root upgraded from a v2 database): two-account isolation test (`tests/test_auth_isolation.py`: account B gets 404 on every A match and
    profile route, sees none in listings), full pytest, node tests, live check with two accounts.
+
+Built as a draft; deviations from the text above:
+- Open questions are proposals in `auth/proposals.py` (invite-only, `strategy_report` the only paid-only feature, 2
+  free uploads per UTC month, label writes admin-only, legacy profiles birth year NULL = adult).
+- `auth/listings.py` is gone; the routes filter through `visible_*` getters passed from `app.py`. A schema v3 step
+  sets the legacy owner's plan to `paid` (idempotent).
+- `profile_id` on `/api/upload` is optional on the server (needs profile_write when given); the UI sends the selected
+  or only profile. Quota is counted from `matches` rows (soft-deleted included) and re-checked at insert.
+- Jobs record `match_stem` when queued; `job_target` reads that, not the id prefix.
+- `display_name` is the stem for legacy rows (the owner's UI is unchanged) and the original file name for uploads.
+- QA review fixes (all with tests in `tests/test_auth_review_fixes.py`): JSON and form match/profile targets are
+  rewritten to the stored spelling; schema v4 adds a case-insensitive unique index on `matches(id)` (refuses to run
+  when existing rows collide) and `migrate` inserts with `WHERE NOT EXISTS ... COLLATE NOCASE`; a pilot account's
+  write never replaces a corrupt `athletes.json` or tag store; tag rename/delete only touch the acting account's
+  videos; a profile create inserts the SQLite rows first and `athletes.json` second (rows removed if the file write
+  fails); deleting an athlete soft-deletes its profile and grants and unassigns its matches; `migrate` sets the
+  owner's plan to `paid`; the profile limits are checked inside the create transaction; `PUT /api/matches/<id>/profile`
+  with `""` is 400.
+- Known and left alone: the 404 vs 400 answer of `PUT /api/matches/<id>` for a `part_of` that names a foreign id
+  lets a signed-in account learn that such an id exists (low severity: ids are random hex).
+- Tests: `test_auth_access`, `test_profiles_routes`, `test_auth_flags`, `test_auth_isolation`, `test_auth_upgrade`
+  (live-like DB), `test_auth_listings_wired`; node `profiles.test.mjs`, `profile_form.test.mjs`.
 
 ## PR 3: coach sharing and delete my data (stacked on PR 2)
 

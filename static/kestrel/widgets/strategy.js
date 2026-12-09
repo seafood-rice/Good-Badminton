@@ -216,11 +216,13 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       root.appendChild(h('div', { class: 'mv-hint' }, t('strategy.state.off', lang)));
       return;
     }
+    // Pilot accounts: the paid-only feature (a proposal). The server refuses regenerate with reason 'plan'.
+    const planBlocked = payload.plan_allowed === false;
     const bar = h('div', { class: 'ws-strat-bar' }, [
-      state === 'queued' || state === 'running' ? null : h('button', {
+      planBlocked || state === 'queued' || state === 'running' ? null : h('button', {
         type: 'button', class: 'ov-btn small', disabled: busy ? true : null, onclick: () => regenerate(),
       }, t(state === 'none' ? 'strategy.generate' : 'strategy.regen', lang)),
-      showReport && obj(rep.header).both_registered === true ? h('button', {
+      !planBlocked && showReport && obj(rep.header).both_registered === true ? h('button', {
         type: 'button', class: 'ov-btn small', disabled: busy ? true : null, onclick: () => regenerate({ focus: otherSide(doc.focus) }),
       }, t('strategy.other_side', lang)) : null,
       showReport ? h('a', {
@@ -228,6 +230,7 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       }, t('strategy.export', lang)) : null,
     ]);
     root.appendChild(bar);
+    if (planBlocked) root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, t('plan.strategy_paid', lang)));
     if (actionError) root.appendChild(h('div', { class: 'mv-err', role: 'alert' }, actionError));
     if (state === 'queued' || state === 'running') {
       root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, [
@@ -276,7 +279,9 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       if (!alive) return;
       busy = false;
       if (e && e.status === 409) payload = { ...obj(payload), enabled: true, status: 'pending', job: { status: 'pending' } };
-      else actionError = t('strategy.regen_failed', lang);
+      else if (e && e.status === 403 && e.body && e.body.reason === 'plan') {
+        payload = { ...obj(payload), plan_allowed: false };
+      } else actionError = t('strategy.regen_failed', lang);
     }
     draw();
     schedule();

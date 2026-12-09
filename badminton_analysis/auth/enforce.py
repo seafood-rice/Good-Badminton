@@ -10,15 +10,18 @@ Order of checks:
 7. ``admin`` and the admin flag: 403 ``admin``;
 8. a match or profile target: no access (missing or foreign) 404; read-only access on a write
    level 403 ``read_only``;
-9. a listing route for an account that is not the legacy owner: the empty payload of the same shape.
+
+Listings are not decided here: a listing route filters its rows to the account's visible ids itself
+(``access.visible_match_ids`` / ``visible_profile_ids``, passed to the blueprints by app.py).
 """
 import time
 from urllib.parse import urlsplit
 
 from flask import g, jsonify, request
+from werkzeug.datastructures import ImmutableMultiDict, MultiDict
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import access, accounts, config, listings, mail, tokens
+from . import access, accounts, config, mail, tokens
 from .db import ensure_ready
 from .policies import (ADMIN, MATCH_READ, MATCH_WRITE, POLICIES, PRE_TERMS, PROFILE_READ, PROFILE_WRITE,
                        PUBLIC, job_target, strip_video_ext)
@@ -43,9 +46,10 @@ _UNAVAILABLE = {'error': '账户服务暂不可用 / account service unavailable
 class AuthContext:
     """What the enforcer and the auth routes share. Tests may replace ``clock`` or ``sender``."""
 
-    def __init__(self, db_path, clock=time.time):
+    def __init__(self, db_path, clock=time.time, job_match=None):
         self.db_path = db_path            # callable: the current kestrel.db path (a getter, like ATHLETES_PATH)
         self.clock = clock
+        self.job_match = job_match        # callable job_id -> match stem recorded when the job was queued, or None
         self.sender = None                # set lazily from the environment (mail.sender_from_env)
 
     def path(self):
@@ -119,31 +123,94 @@ def _raw_target(target):
     return None
 
 
-def _resolve_target(policy, account):
-    """``(access, error_response)``. access is 'write', 'read' or None; the response is set only
-    when the request must stop (a training job named by a non-admin)."""
-    target = policy.target
+def _strip(raw, target):
+    """The id a match target names: a video extension (and the target's own suffixes) removed."""
+    value = strip_video_ext(raw)
+    if isinstance(value, str):
+        for suffix in target.suffixes:
+            if value.endswith(suffix):
+                return value[:-len(suffix)]
+    return value
+
+
+def _resolve_one(target, account, ctx, optional=False):
+    """``(access, error_response)`` for one target. access is 'write', 'read' or None; the response is
+    set only when the request must stop (never today: kept so a check can answer for itself)."""
     raw = _raw_target(target)
+    path = ctx.path()
     if target.kind == 'job':
         if _clean_id(raw) is _MALFORMED:
             return None, None
-        kind, raw = job_target(raw)
+        kind, stem = job_target(raw, ctx.job_match)
         if kind == 'training':
-            return (access.WRITE, None) if account.can_admin else (None, None)
-        target_kind = 'match'
-    else:
-        target_kind = target.kind
-    if target_kind == 'match':
-        value = _MALFORMED if _clean_id(raw) is _MALFORMED else _clean_id(strip_video_ext(raw))
-        if value is _MALFORMED:
+            return (access.WRITE if account.can_admin else None), None
+        if kind == 'unknown':
+            # No such job: the route answers its own 404 for the owner; anyone else gets the common 404.
+            return (access.WRITE if account.is_legacy_owner else None), None
+        granted, canonical = access.resolve_match(path, account, stem)
+        g.match_id = canonical
+        return granted, None
+    if target.kind == 'match':
+        stripped = _MALFORMED if _clean_id(raw) is _MALFORMED else _clean_id(_strip(raw, target))
+        if stripped is _MALFORMED:
             return None, None
-        g.match_id = value
-        return access.match_access(account, value), None
+        if stripped is None:           # the request names no match: the route gives its own 400
+            return (access.WRITE if account.is_legacy_owner else None), None
+        granted, canonical = access.resolve_match(path, account, stripped)
+        g.match_id = canonical
+        _use_canonical(target, raw, stripped, canonical)
+        return granted, None
     value = _clean_id(raw)
     if value is _MALFORMED:
         return None, None
-    g.profile_id = value
-    return access.profile_access(account, value), None
+    if value is None:
+        if optional:
+            return access.WRITE, None
+        return (access.WRITE if account.is_legacy_owner else None), None
+    granted, canonical = access.resolve_profile(path, account, value)
+    g.profile_id = canonical
+    _use_canonical(target, raw, value, canonical)
+    return granted, None
+
+
+def _use_canonical(target, raw, cleaned, canonical):
+    """A target that differs from the stored id only by case is replaced by the stored spelling (the part the
+    cleaning stripped, such as a video extension, is kept), so the route works on the folder the access check
+    approved: Linux folders are case-sensitive, and an upper-case copy of an id would otherwise create a second
+    folder, job and (on a migrate re-run) registry row. A URL argument, a JSON body field and a form field are
+    all rewritten, so every route sees the stored spelling."""
+    if not (isinstance(raw, str) and isinstance(canonical, str) and canonical != cleaned
+            and canonical.lower() == cleaned.lower() and raw.startswith(cleaned)):
+        return
+    replacement = canonical + raw[len(cleaned):]
+    if target.source == 'url':
+        if request.view_args:
+            request.view_args[target.key] = replacement
+    elif target.source == 'json':
+        body = request.get_json(silent=True)
+        if isinstance(body, dict):
+            rewritten = dict(body)
+            rewritten[target.key] = replacement
+            request._cached_json = (rewritten, rewritten)
+    elif target.source == 'form':
+        fields = MultiDict(request.form)
+        fields.setlist(target.key, [replacement] + fields.getlist(target.key)[1:])
+        request.form = ImmutableMultiDict(fields)
+
+
+def _resolve_target(policy, account):
+    """``(access, error_response)`` over the policy's targets; the weakest answer wins, None is a 404."""
+    ctx = context()
+    granted, error = _resolve_one(policy.target, account, ctx, optional=policy.optional)
+    if error is not None or granted is None:
+        return granted, error
+    if policy.second is not None:
+        second, error = _resolve_one(policy.second, account, ctx, optional=True)
+        if error is not None or second is None:
+            return second, error
+        if second != access.WRITE:
+            granted = second
+    return granted, None
 
 
 def _enforce():
@@ -188,21 +255,20 @@ def _enforce():
             return _json(404, _NOT_FOUND)
         if policy.level in (MATCH_WRITE, PROFILE_WRITE) and granted != access.WRITE:
             return _json(403, _READ_ONLY)
-    if policy.listing and not account.is_legacy_owner:
-        return listings.empty_response(policy.listing)
     return None
 
 
-def install(app, db_path, clock=time.time):
+def install(app, db_path, clock=time.time, job_match=None):
     """Install the enforcer on ``app`` (call after every route is registered).
 
     ``db_path`` is a callable returning the ``kestrel.db`` path, read per request. When
     ``GB_TRUSTED_PROXIES`` names n hops, werkzeug's ProxyFix trusts that many ``X-Forwarded-For/-Proto/-Host``
-    values, which is what the rate limits, the ``Origin`` check and cookie scheme see. Returns the context."""
+    values, which is what the rate limits, the ``Origin`` check and cookie scheme see. ``job_match`` maps a job
+    id to the match stem recorded when the job was queued. Returns the context."""
     hops = config.trusted_proxies()
     if hops:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops)
-    ctx = AuthContext(db_path, clock)
+    ctx = AuthContext(db_path, clock, job_match)
     app.extensions[EXTENSION_KEY] = ctx
     app.before_request(_enforce)
     return ctx

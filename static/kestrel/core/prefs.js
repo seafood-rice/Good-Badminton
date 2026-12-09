@@ -10,6 +10,7 @@ export const PREF_KEYS = Object.freeze({
   volume: 'kestrel_volume',
   muted: 'kestrel_muted',
   wsLayout: 'kestrel_ws_layout_v1',
+  profile: 'kestrel_profile',
 });
 
 /** Legacy values: 'light' -> day, 'dark' -> night. Anything unknown is night. */

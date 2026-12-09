@@ -100,13 +100,20 @@ def _int_pct(value):
     return max(0, min(100, int(value)))
 
 
-def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_stem):
+def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_stem,
+             visible_stem=None, visible_profile=None, visible_job=None, squads_allowed=None):
     """Register the routes on ``app``.
 
     ``videos()`` / ``outputs()`` return the directories, ``athletes_path()`` the
     store path, ``athletes_lock()`` the lock guarding it, ``jobs()`` the live job
     dict and ``safe_stem(name)`` the validated stem or ``None``. All are called
     per request.
+
+    The optional getters filter the listings to what the signed-in account may see (spec 5.1):
+    ``visible_stem(stem)`` / ``visible_profile(id)`` -> bool, ``visible_job(job_id, job)`` -> bool and
+    ``squads_allowed()`` -> bool (squads are the owner's). ``None`` (the default, used by the blueprint's
+    own unit tests) means no filter; ``app.py`` always passes all four
+    (tests/test_auth_listings_wired.py asserts it).
     """
     bp = Blueprint('insights', __name__)
 
@@ -137,6 +144,8 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
             try:
                 if path.name.startswith('.') or safe_stem(path.name) is None:
                     continue
+                if visible_stem is not None and not visible_stem(path.name):
+                    continue
                 if path.is_dir() and any((path / m).is_file() for m in RUN_MARKERS):
                     stems.append(path.name)
             except OSError:
@@ -160,6 +169,21 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
                             else job_id)
         return frozenset(running)
 
+    def _visible_store(store):
+        """The athlete store reduced to what this account sees: its visible profiles and matches (and the
+        squads only when the account may see them), so an unseen athlete or squad is unknown to the overview."""
+        if visible_profile is None and visible_stem is None:
+            return store
+        keep_squads = squads_allowed is None or squads_allowed()
+        athletes = {}
+        for athlete_id, athlete in (store.get('athletes') or {}).items():
+            if visible_profile is None or visible_profile(athlete_id):
+                athletes[athlete_id] = athlete if keep_squads else {**athlete, 'squad_id': None}
+        matches = {stem: record for stem, record in (store.get('matches') or {}).items()
+                   if visible_stem is None or visible_stem(stem)}
+        return {'squads': dict(store.get('squads') or {}) if keep_squads else {},
+                'athletes': athletes, 'matches': matches}
+
     # --------------------------------------------------------------- insights
 
     @bp.route('/api/insights/overview', methods=['GET'])
@@ -171,7 +195,7 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
             return jsonify(_BAD_RANGE), 400
         try:
             with athletes_lock():
-                store = libathletes.load(athletes_path())
+                store = _visible_store(libathletes.load(athletes_path()))
             video_files = _video_files()
             units_source = []
             for stem in _run_stems():
@@ -328,6 +352,8 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
                 continue
             known.add(str(job_id))
             known.add(_video_stem(job.get('video_name') or job_id))
+            if visible_job is not None and not visible_job(job_id, job):
+                continue
             try:
                 rows.append(_memory_row(order, job_id, job, now))
             except Exception as exc:
@@ -339,6 +365,8 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
                 continue
             try:
                 if not path.is_dir():
+                    continue
+                if visible_stem is not None and not visible_stem(path.name):
                     continue
                 row = _detached_row(base + offset, path, now)
             except Exception as exc:

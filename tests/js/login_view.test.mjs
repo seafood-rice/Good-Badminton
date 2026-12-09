@@ -171,3 +171,31 @@ test('top bar: the sign-out button shows only when a handler is given', () => {
     assert.equal(byClass(without.el, 'tb-signout').length, 0);
   } finally { removeEnv(); }
 });
+
+test('top bar: the profile switcher shows only with profiles and a handler, and its menu picks and adds a child', () => {
+  installEnv();
+  try {
+    const picked = []; let added = 0;
+    const base = { onScope() {}, onPalette() {}, onToggleTheme() {}, onNotifications() {} };
+    const bar = createTopbar({ ...base, onProfile: (id) => picked.push(id), onAddChild: () => { added += 1; } });
+    const state = { lang: 'en', theme: 'night', scope: {}, athletes: { athletes: [], squads: [] }, running: 0 };
+    bar.update({ ...state });
+    assert.equal(byClass(bar.el, 'profile').length, 0);                       // list not loaded yet
+    bar.update({ ...state, profiles: [{ id: 'a1', name: 'Tom', relation: 'owner', kind: 'me' }, { id: 'a2', name: 'Kid', relation: 'guardian', kind: 'child' }], profile: 'a2' });
+    const btn = byClass(bar.el, 'profile');
+    assert.equal(btn.length, 1);
+    assert.ok(btn[0].getAttribute('aria-label').includes('Kid'));
+    btn[0].click();
+    const items = everything(bar.el).filter((e) => e.tagName === 'BUTTON' && /^menuitem/.test(e.getAttribute('role') || ''));
+    assert.ok(items.some((e) => e.classList.contains('tb-action')), 'add a child entry');
+    const tom = items.find((e) => e.textContent.includes('Tom'));
+    tom.click();
+    assert.deepEqual(picked, ['a1']);
+    btn[0].click();
+    everything(bar.el).filter((e) => e.classList.contains('tb-action'))[0].click();
+    assert.equal(added, 1);
+    const plain = createTopbar(base);
+    plain.update({ ...state, profiles: [{ id: 'a1', name: 'Tom', relation: 'owner', kind: 'me' }] });
+    assert.equal(byClass(plain.el, 'profile').length, 0);
+  } finally { removeEnv(); }
+});

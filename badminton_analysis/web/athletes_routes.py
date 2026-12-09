@@ -9,7 +9,7 @@ Error bodies are static bilingual strings (``中文 / English``). An exception
 text can carry an absolute filesystem path, so nothing from an exception ever
 reaches a response; it is printed server-side instead.
 """
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 
 from badminton_analysis.library import athletes as libathletes
 
@@ -62,12 +62,21 @@ def _json_object():
     return body if isinstance(body, dict) else None
 
 
-def register(app, *, store_path, lock, safe_stem):
+def register(app, *, store_path, lock, safe_stem, visible_stem=None, visible_profile=None,
+             squads_allowed=None, link_check=None, forget_profile=None):
     """Register the routes on ``app``.
 
     ``store_path()`` returns the store ``Path``, ``lock()`` the
     ``threading.Lock`` guarding it, ``safe_stem(name)`` the validated video stem
     or ``None``. All three are called per request.
+
+    The optional getters make the routes per account (spec 5.1 and 7); ``None`` (the default, used by the
+    blueprint's own unit tests) means no filtering, and ``app.py`` always passes all four
+    (tests/test_auth_listings_wired.py asserts it): ``visible_stem(stem)`` / ``visible_profile(id)`` -> bool,
+    ``squads_allowed()`` -> bool (squads are the owner's) and ``link_check(stem, primary)`` -> None when the
+    writer may link the video as a part of ``primary``, ``'unknown'`` when ``primary`` is not theirs to write
+    (404) or ``'profile'`` when the two matches belong to different profiles (400). ``forget_profile(id)``
+    soft-deletes the account-database rows behind a deleted athlete (profile, grants, match assignments).
     """
     bp = Blueprint('athletes', __name__)
 
@@ -90,6 +99,10 @@ def register(app, *, store_path, lock, safe_stem):
             try:
                 return libathletes.load_for_update(self.path), None
             except libathletes.StoreCorrupt:
+                if not _may_replace_corrupt():
+                    # A pilot account's edit must never replace the owner's store with an empty one.
+                    print('Athlete store corrupt; the edit was refused (only the owner may replace it)')
+                    return None, (jsonify(_STORE_UNREADABLE), 500)
                 self.corrupt = True
                 return libathletes.empty(), None
             except libathletes.StoreUnreadable:
@@ -103,6 +116,12 @@ def register(app, *, store_path, lock, safe_stem):
                       'and replaced by this edit')
             libathletes.save(data, self.path)
 
+    def _may_replace_corrupt():
+        """A corrupt shared store may be backed up and replaced only by an admin (the owner), whose data it is;
+        outside a signed-in request (the blueprint's own tests) the old rule stands."""
+        account = getattr(g, 'account', None)
+        return account is None or account.can_admin
+
     def _save_failed(exc):
         print(f'Could not save athlete data: {exc}')
         return jsonify(_SAVE_FAILED), 500
@@ -110,18 +129,31 @@ def register(app, *, store_path, lock, safe_stem):
     def _value_error(exc, table):
         return _error(table.get(str(exc), _GENERIC_VALUE_ERROR))
 
+    def _squads_ok():
+        return squads_allowed is None or squads_allowed()
+
+    def _among(data):
+        """The athlete ids a new or renamed name must differ from: the ones this account sees (None: all)."""
+        if visible_profile is None:
+            return None
+        return {athlete_id for athlete_id in data['athletes'] if visible_profile(athlete_id)}
+
     # ---------------------------------------------------------------- listing
 
     @bp.route('/api/athletes', methods=['GET'])
     def list_athletes():
         with lock():
             data = libathletes.load(store_path())
+        shown = {athlete_id: athlete for athlete_id, athlete in data['athletes'].items()
+                 if visible_profile is None or visible_profile(athlete_id)}
         match_counts = {}
-        for record in data['matches'].values():
+        for stem, record in data['matches'].items():
+            if visible_stem is not None and not visible_stem(stem):
+                continue
             for athlete_id in libathletes.record_athlete_ids(record):   # once per match
                 match_counts[athlete_id] = match_counts.get(athlete_id, 0) + 1
         member_counts = {}
-        for athlete in data['athletes'].values():
+        for athlete in shown.values():
             if athlete['squad_id'] is not None:
                 member_counts[athlete['squad_id']] = member_counts.get(athlete['squad_id'], 0) + 1
 
@@ -129,12 +161,12 @@ def register(app, *, store_path, lock, safe_stem):
             return item['name'].casefold(), item['id']
 
         athletes = sorted(
-            ({'id': aid, 'name': a['name'], 'squad_id': a['squad_id'],
-              'matches': match_counts.get(aid, 0)} for aid, a in data['athletes'].items()),
+            ({'id': aid, 'name': a['name'], 'squad_id': a['squad_id'] if _squads_ok() else None,
+              'matches': match_counts.get(aid, 0)} for aid, a in shown.items()),
             key=by_name)
         squads = sorted(
             ({'id': sid, 'name': s['name'], 'athletes': member_counts.get(sid, 0)}
-             for sid, s in data['squads'].items()),
+             for sid, s in (data['squads'].items() if _squads_ok() else ())),
             key=by_name)
         return jsonify({'athletes': athletes, 'squads': squads})
 
@@ -153,7 +185,7 @@ def register(app, *, store_path, lock, safe_stem):
                     return err
                 try:
                     data, athlete_id = libathletes.add_athlete(
-                        data, body.get('name'), body.get('squad_id'))
+                        data, body.get('name'), body.get('squad_id'), among=_among(data))
                 except ValueError as exc:
                     return _value_error(exc, _ATHLETE_ERRORS)
                 edit.save(data)
@@ -169,6 +201,8 @@ def register(app, *, store_path, lock, safe_stem):
         if body is None:
             return jsonify(_BAD_BODY), 400
         fields = {key: body[key] for key in ('name', 'squad_id') if key in body}
+        if 'squad_id' in fields and not _squads_ok():
+            return jsonify(_UNKNOWN_SQUAD), 400       # squads are the owner's; nobody else sees one
         try:
             with lock():
                 edit = _Edit()
@@ -176,7 +210,7 @@ def register(app, *, store_path, lock, safe_stem):
                 if err:
                     return err
                 try:
-                    new = libathletes.update_athlete(data, athlete_id, **fields)
+                    new = libathletes.update_athlete(data, athlete_id, among=_among(data), **fields)
                 except KeyError:
                     return jsonify(_UNKNOWN_ATHLETE), 404
                 except ValueError as exc:
@@ -207,6 +241,11 @@ def register(app, *, store_path, lock, safe_stem):
                     edit.save(data)
         except OSError as exc:
             return _save_failed(exc)
+        if existed and forget_profile is not None:
+            try:
+                forget_profile(athlete_id)
+            except Exception as exc:       # the athlete is gone either way; the stale rows hide behind no name
+                print(f'Profile rows for deleted athlete {athlete_id} were not cleaned up ({type(exc).__name__})')
         return jsonify({'ok': True, 'rewritten': rewritten})
 
     # ----------------------------------------------------------------- squads
@@ -296,6 +335,14 @@ def register(app, *, store_path, lock, safe_stem):
             # Absent / unparseable / non-object bodies are rejected, never read
             # as "{}": that would silently delete the record.
             return jsonify(_MATCH_ERRORS['invalid_record']), 400
+        primary = record.get('part_of')
+        if link_check is not None and isinstance(primary, str):
+            # Before validate_match, so nothing tells a writer whether somebody else's match exists.
+            verdict = link_check(clean_stem, primary)
+            if verdict == 'unknown':
+                return jsonify(_UNKNOWN_VIDEO), 404
+            if verdict is not None:
+                return jsonify(_MATCH_ERRORS['invalid_link']), 400
         try:
             with lock():
                 edit = _Edit()
@@ -307,6 +354,9 @@ def register(app, *, store_path, lock, safe_stem):
                 clean, code = libathletes.validate_match(record, data, clean_stem)
                 if code:
                     return jsonify(_MATCH_ERRORS.get(code, _MATCH_ERRORS['invalid_record'])), 400
+                if visible_profile is not None and not all(
+                        visible_profile(athlete_id) for athlete_id in libathletes.record_athlete_ids(clean)):
+                    return jsonify(_MATCH_ERRORS['unknown_athlete']), 400    # an athlete this writer cannot see
                 data = libathletes.set_match(data, clean_stem, clean)
                 edit.save(data)
         except OSError as exc:
