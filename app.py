@@ -15,6 +15,7 @@ from badminton_analysis.auth import profiles as auth_profiles
 from badminton_analysis.auth import accounts as auth_accounts
 from badminton_analysis.auth import config as auth_config
 from badminton_analysis.auth import db as auth_db
+from badminton_analysis.auth import deletion as auth_deletion
 from badminton_analysis.auth import enforce as auth_enforce
 from badminton_analysis.auth import flags as auth_flags
 from badminton_analysis.auth import logfilter as auth_logfilter
@@ -87,7 +88,8 @@ athletes_routes.register(app, store_path=lambda: ATHLETES_PATH,
                          link_check=lambda stem, primary: _link_check(stem, primary),
                          forget_profile=lambda athlete_id: auth_profiles.forget(auth_context.path(), athlete_id))
 profiles_routes.register(app, athletes_path=lambda: ATHLETES_PATH,
-                         athletes_lock=lambda: _ATHLETES_LOCK)
+                         athletes_lock=lambda: _ATHLETES_LOCK,
+                         deletion_hooks=lambda: _deletion_hooks())
 insights_routes.register(app, videos=lambda: VIDEOS, outputs=lambda: OUTPUTS,
                          athletes_path=lambda: ATHLETES_PATH,
                          athletes_lock=lambda: _ATHLETES_LOCK,
@@ -96,6 +98,7 @@ insights_routes.register(app, videos=lambda: VIDEOS, outputs=lambda: OUTPUTS,
                          visible_stem=lambda stem: _stem_visible(stem),
                          visible_profile=lambda profile_id: _profile_visible(profile_id),
                          visible_job=lambda job_id, job: _job_visible(job_id, job),
+                         job_access=lambda job_id, job: _job_access(job_id, job),
                          squads_allowed=lambda: _squads_allowed())
 rally_labels_routes.register(app, labels_dir=lambda: RALLY_LABELS_DIR,
                              athletes_path=lambda: ATHLETES_PATH, outputs=lambda: OUTPUTS,
@@ -190,6 +193,20 @@ def _job_visible(job_id, job):
     if stem:
         return _stem_visible(stem)
     return account.is_legacy_owner       # a job no route tagged with a match: the owner's, as before
+
+
+def _job_access(job_id, job):
+    """``'write'`` or ``'read'``: what the caller may do to this job (cancel, pause, resume). ``job`` is None for a
+    detached row, whose id is the match stem. Only rows the caller already sees are asked."""
+    account = getattr(g, 'account', None)
+    if account is None:
+        return 'read'
+    if job_id in _TRAINING_JOB_IDS:
+        return 'write' if account.can_admin else 'read'
+    stem = job.get('match_stem') if isinstance(job, dict) else (job_id if job is None else None)
+    if stem:
+        return 'read' if _visible_matches().access(stem) == auth_access.READ else 'write'
+    return 'write' if account.is_legacy_owner else 'read'
 
 
 def _job_match(job_id):
@@ -1187,9 +1204,22 @@ def _safe_stem(video_name):
     return None
 
 
-def _delete_groups(stem, scope):
-    """Disjoint (key, [paths]) groups a delete scope removes. Paths are files or dirs."""
+def _same_name(a, b, ci):
+    return a.lower() == b.lower() if ci else a == b
+
+
+def _delete_groups(stem, scope, ci=False):
+    """Disjoint (key, [paths]) groups a delete scope removes. Paths are files or dirs.
+
+    ``ci=True`` (delete my data) matches the video, the template and the outputs folder ignoring case, since a
+    match id is unique ignoring case (schema v4) and a file may carry another spelling of it; ``/api/delete``
+    keeps the exact match."""
     out = OUTPUTS / stem
+    if ci and OUTPUTS.is_dir() and not out.is_dir():
+        for cand in OUTPUTS.iterdir():
+            if cand.is_dir() and cand.name.lower() == stem.lower():
+                out = cand
+                break
     posture = out / 'posture'
 
     def match_paths():
@@ -1200,10 +1230,10 @@ def _delete_groups(stem, scope):
     def source_paths():
         files = []
         if VIDEOS.exists():
-            files += [p for p in VIDEOS.iterdir() if p.is_file() and p.stem == stem]
+            files += [p for p in VIDEOS.iterdir() if p.is_file() and _same_name(p.stem, stem, ci)]
         if TEMPLATES.exists():
             files += [p for p in TEMPLATES.iterdir()
-                      if p.is_file() and p.stem == '_auto_' + stem]
+                      if p.is_file() and _same_name(p.stem, '_auto_' + stem, ci)]
         return files
 
     if scope == 'match':
@@ -2458,6 +2488,13 @@ def _contained_output_file(video_name, subpath):
     return filepath
 
 
+def _private_file(resp):
+    """Videos, outputs and templates are per account: a shared cache must never keep them (range requests
+    still work, ``conditional=True`` is unchanged)."""
+    resp.headers['Cache-Control'] = 'private, no-store'
+    return resp
+
+
 @app.route('/api/output/<video_name>/<path:subpath>')
 def serve_output(video_name, subpath):
     """提供输出文件，支持视频 Range 请求"""
@@ -2469,10 +2506,10 @@ def serve_output(video_name, subpath):
         return jsonify({'error': '回合已重新分段，请重新生成剪辑 / the rallies were re-segmented; generate the clips again',
                         'stale': True}), 404
     if filepath.suffix in ('.mp4', '.webm'):
-        return send_file(str(filepath), mimetype='video/mp4', conditional=True)
+        return _private_file(send_file(str(filepath), mimetype='video/mp4', conditional=True))
     if filepath.suffix == '.jsonl':
-        return send_file(str(filepath), mimetype='application/x-ndjson', conditional=True)
-    return send_file(str(filepath), conditional=True)
+        return _private_file(send_file(str(filepath), mimetype='application/x-ndjson', conditional=True))
+    return _private_file(send_file(str(filepath), conditional=True))
 
 
 @app.route('/api/template/<video_name>')
@@ -2485,7 +2522,7 @@ def serve_template_image(video_name):
     for suffix in ('.png', '.jpg', '.jpeg'):
         template = TEMPLATES / f'_auto_{video_name}{suffix}'
         if template.is_file():
-            return send_file(str(template))
+            return _private_file(send_file(str(template)))
     return jsonify({'error': '模板不存在'}), 404
 
 
@@ -2533,7 +2570,15 @@ def api_technique(video_name):
     return jsonify({'summary': summary, 'strokes': strokes})
 
 
-def _load_or_make_training_plan(video_name, weeks=4, force=False):
+def _caller_can_write(video_name):
+    """False when the signed-in caller has only read access to this video (a coach): a GET then never writes."""
+    account = getattr(g, 'account', None)
+    if account is None:
+        return True
+    return auth_access.match_access(auth_context.path(), account, video_name) != auth_access.READ
+
+
+def _load_or_make_training_plan(video_name, weeks=4, force=False, save=True):
     out_dir = OUTPUTS / video_name
     plan_path = out_dir / 'training_plan.json'
     summary_path = out_dir / 'technique_summary.json'
@@ -2552,7 +2597,8 @@ def _load_or_make_training_plan(video_name, weeks=4, force=False):
         with open(summary_path, encoding='utf-8') as f:
             summary = json.load(f)
         plan = generate_plan(summary, weeks=weeks)
-        write_json(str(plan_path), plan)
+        if save:
+            write_json(str(plan_path), plan)
     except Exception as e:
         return {'error': str(e)}, 500
 
@@ -2561,7 +2607,7 @@ def _load_or_make_training_plan(video_name, weeks=4, force=False):
 
 @app.route('/api/training-plan/<video_name>', methods=['GET'])
 def api_training_plan(video_name):
-    plan, status = _load_or_make_training_plan(video_name)
+    plan, status = _load_or_make_training_plan(video_name, save=_caller_can_write(video_name))
     return jsonify(plan), status
 
 
@@ -2672,36 +2718,42 @@ def api_delete_preview(video_name):
                     'total_files': total_files, 'total_size_mb': round(total_size, 1)})
 
 
-def _forget_rally_labels(stem):
-    """Remove the owner's rally labels of a deleted video; never fatal (like the tag cleanup)."""
+def _forget_rally_labels(stem, strict=False):
+    """Remove the owner's rally labels of a deleted video; never fatal (like the tag cleanup) unless ``strict``."""
     with _RALLY_LABELS_LOCK:
         try:
             (RALLY_LABELS_DIR / f'{stem}.json').unlink(missing_ok=True)
         except OSError as exc:
+            if strict:
+                raise
             print(f'Rally label cleanup skipped for {stem}: {exc}')
 
 
-def _forget_stroke_labels(stem):
-    """Remove the owner's stroke labels of a deleted video; never fatal."""
+def _forget_stroke_labels(stem, strict=False):
+    """Remove the owner's stroke labels of a deleted video; never fatal unless ``strict``."""
     with _STROKE_LABELS_LOCK:
         try:
             (STROKE_LABELS_DIR / f'{stem}.json').unlink(missing_ok=True)
         except OSError as exc:
+            if strict:
+                raise
             print(f'Stroke label cleanup skipped for {stem}: {exc}')
 
 
-def _forget_match_row(stem):
+def _forget_match_row(stem, strict=False):
     """Mark a deleted match's row deleted (a legacy row is dropped: a later CLI run may reuse the stem).
 
     A new upload's row stays, soft-deleted, so deleting it does not hand back the month's free upload.
-    Never fatal: the files are already gone and a deleted row is invisible to everyone."""
+    Never fatal (unless ``strict``): the files are already gone and a deleted row is invisible to everyone."""
     try:
         auth_matches.mark_deleted(auth_context.path(), stem)
     except Exception as exc:
+        if strict:
+            raise
         print(f'Match row cleanup skipped for {stem}: {type(exc).__name__}')
 
 
-def _forget_match_record(stem):
+def _forget_match_record(stem, strict=False):
     """Drop ``stem``'s match record from the athlete store after its video is deleted.
 
     The same contract as the tag cleanup in ``api_delete``: never raises (the
@@ -2717,6 +2769,8 @@ def _forget_match_record(stem):
         try:
             data = libathletes.load_for_update(ATHLETES_PATH)
         except (libathletes.StoreCorrupt, OSError) as exc:
+            if strict:
+                raise
             print(f'Match record cleanup skipped for {stem}: {type(exc).__name__}')
             return
         if stem not in data['matches'] and not libathletes.has_parts(data, stem):
@@ -2724,6 +2778,8 @@ def _forget_match_record(stem):
         try:
             libathletes.save(libathletes.set_match(data, stem, None), ATHLETES_PATH)
         except OSError as exc:
+            if strict:
+                raise
             print(f'Match record cleanup skipped for {stem}: {exc}')
 
 
@@ -2737,56 +2793,145 @@ def api_delete(video_name):
         return jsonify({'error': '无效的删除请求'}), 400
     if _running_job_for(stem):
         return jsonify({'error': '该视频正在分析中，请等待完成后再删除'}), 409
-    deleted = 0
-    groups = sorted(_delete_groups(stem, scope), key=lambda g: g[0] == 'source')
     try:
-        for _key, paths in groups:
-            for p in paths:
-                if p.is_dir():
-                    deleted += sum(1 for f in p.rglob('*') if f.is_file())
-                    shutil.rmtree(str(p))
-                elif p.is_file():
-                    p.unlink()
-                    deleted += 1
-        # For scope "all", also delete the parent outputs directory
+        deleted = _remove_scope_files(stem, scope)
         if scope == 'all':
-            out_dir = OUTPUTS / stem
-            if out_dir.is_dir() and not list(out_dir.iterdir()):
-                shutil.rmtree(str(out_dir))
-            for stale_id in (stem, 'posture_' + stem, 'strategy_' + stem):
-                job = jobs.get(stale_id)
-                if job and job.get('status') not in _ACTIVE_JOB_STATUSES:
-                    jobs.pop(stale_id, None)
-            # Tags belong to the video, so they go only when the video does.
-            # Never fatal: the files are already deleted by this point, and
-            # reporting the delete as failed over a tag-store hiccup would be
-            # worse than a stale entry, which is invisible anyway (a deleted
-            # video has no /api/videos row to carry it). A corrupt or
-            # unreadable store is skipped entirely -- no write, no backup --
-            # unlike a user's own tag edit (_tags_for_edit), which is allowed
-            # to replace a corrupt file: a video delete carries no new tag
-            # data worth trading the old file away for.
-            with _TAGS_LOCK:
-                try:
-                    data = libtags.load_for_update(TAGS_PATH)
-                except (libtags.StoreCorrupt, OSError) as exc:
-                    print(f'Tag cleanup skipped for {stem}: {exc}')
-                else:
-                    if stem in data:
-                        try:
-                            libtags.save(libtags.forget(data, stem), TAGS_PATH)
-                        except OSError as exc:
-                            print(f'Tag cleanup skipped for {stem}: {exc}')
-            _forget_match_record(stem)
-            _forget_rally_labels(stem)
-            _forget_stroke_labels(stem)
-            _forget_match_row(stem)
+            _forget_match_traces(stem)
     except Exception:
         return jsonify({'error': '删除失败'}), 500
     return jsonify({'ok': True, 'scope': scope, 'deleted_files': deleted})
 
 
-def _load_or_make_posture_plan(video_name, weeks=4, force=False):
+def _remove_scope_files(stem, scope, ci=False):
+    """Delete the files of one delete scope of a video; returns how many files went. For scope "all" the
+    outputs folder goes too once it is empty. Shared by ``/api/delete`` and "delete my data" (auth/deletion.py,
+    ``ci=True``)."""
+    deleted = 0
+    groups = sorted(_delete_groups(stem, scope, ci), key=lambda g: g[0] == 'source')
+    for _key, paths in groups:
+        for p in paths:
+            if p.is_dir():
+                deleted += sum(1 for f in p.rglob('*') if f.is_file())
+                shutil.rmtree(str(p))
+            elif p.is_file():
+                p.unlink()
+                deleted += 1
+    # For scope "all", also delete the parent outputs directory
+    if scope == 'all':
+        out_dir = OUTPUTS / stem
+        if ci and OUTPUTS.is_dir() and not out_dir.is_dir():
+            out_dir = next((c for c in OUTPUTS.iterdir() if c.is_dir() and c.name.lower() == stem.lower()),
+                           out_dir)
+        if out_dir.is_dir() and not list(out_dir.iterdir()):
+            shutil.rmtree(str(out_dir))
+    return deleted
+
+
+def _match_leftovers(stem):
+    """Paths that still belong to this match after a delete, matched ignoring case (videos, templates, outputs
+    folder). Empty when everything is gone."""
+    left = [p for _key, group in _delete_groups(stem, 'all', ci=True) for p in group]
+    if OUTPUTS.is_dir():
+        left += [c for c in OUTPUTS.iterdir() if c.name.lower() == stem.lower()]
+    return left
+
+
+def _purge_match(stem):
+    """All of one match for delete my data (auth/deletion.py): its files, then every trace. Strict: any step
+    that fails raises (the delete stays open and the sweeper retries), and the match row is the last thing to
+    go so a retry can still find the match."""
+    _remove_scope_files(stem, 'all', ci=True)
+    left = _match_leftovers(stem)
+    if left:
+        raise RuntimeError(f'{len(left)} file(s) of a match are still there after the delete')
+    _forget_match_traces(stem, strict=True)
+
+
+def _erase_athlete(athlete_id):
+    """Remove an athlete from athletes.json and clear every reference to it in the match records (the matches
+    stay). Raises when the store cannot be read or written: the caller leaves the delete open for the sweeper.
+    A corrupt store raises too: a delete must never replace it with an empty one."""
+    with _ATHLETES_LOCK:
+        data = libathletes.load_for_update(ATHLETES_PATH)
+        if athlete_id not in data['athletes']:
+            return
+        data, _cleared = libathletes.erase_athlete(data, athlete_id)
+        libathletes.save(data, ATHLETES_PATH)
+
+
+def _match_file_stats(stem):
+    """``(files, size MB)`` a full delete of this video would remove."""
+    paths = [p for _key, group in _delete_groups(stem, 'all', ci=True) for p in group]
+    return _paths_stats(paths)
+
+
+def _match_jobs_active(stem):
+    """True while a match, posture or strategy job of this video is queued, running or paused."""
+    if _running_job_for(stem):
+        return True
+    for job_id in (stem, 'posture_' + stem, 'strategy_' + stem):
+        job = jobs.get(job_id)
+        if isinstance(job, dict) and job.get('status') in _ACTIVE_JOB_STATUSES:
+            return True
+    with _STROKE_LABELS_LOCK:                      # a relabel / re-segment child owns this result's files
+        return bool(_models_updating(stem))
+
+
+def _deletion_hooks():
+    return auth_deletion.Hooks(purge_match=_purge_match, forget_athlete=_erase_athlete,
+                               stats=_match_file_stats, active=_match_jobs_active)
+
+
+def _sweep_deletions_at_startup():
+    """Finish any "delete my data" that was interrupted (a log row with no done_at). Never fatal."""
+    try:
+        closed = auth_deletion.sweep(AUTH_DB_PATH, _deletion_hooks())
+        if closed:
+            print(f'Delete my data: finished {closed} interrupted delete(s)')
+    except Exception as exc:
+        print(f'Delete my data sweep skipped: {type(exc).__name__}')
+
+
+def _forget_match_traces(stem, strict=False):
+    """Everything about a fully deleted video that is not a file in its own folders: finished jobs, the tags
+    entry, the match record, the owner's labels and the account row. Never fatal (the files are already gone),
+    except with ``strict`` (delete my data): then a tag, record, label or row cleanup that fails raises, and the
+    match row is dealt with last so a retry can still reach the rest."""
+    for stale_id in (stem, 'posture_' + stem, 'strategy_' + stem):
+        job = jobs.get(stale_id)
+        if job and job.get('status') not in _ACTIVE_JOB_STATUSES:
+            jobs.pop(stale_id, None)
+    # Tags belong to the video, so they go only when the video does.
+    # Never fatal: the files are already deleted by this point, and
+    # reporting the delete as failed over a tag-store hiccup would be
+    # worse than a stale entry, which is invisible anyway (a deleted
+    # video has no /api/videos row to carry it). A corrupt or
+    # unreadable store is skipped entirely -- no write, no backup --
+    # unlike a user's own tag edit (_tags_for_edit), which is allowed
+    # to replace a corrupt file: a video delete carries no new tag
+    # data worth trading the old file away for.
+    with _TAGS_LOCK:
+        try:
+            data = libtags.load_for_update(TAGS_PATH)
+        except (libtags.StoreCorrupt, OSError) as exc:
+            if strict:
+                raise
+            print(f'Tag cleanup skipped for {stem}: {exc}')
+        else:
+            if stem in data:
+                try:
+                    libtags.save(libtags.forget(data, stem), TAGS_PATH)
+                except OSError as exc:
+                    if strict:
+                        raise
+                    print(f'Tag cleanup skipped for {stem}: {exc}')
+    _forget_match_record(stem, strict=strict)
+    _forget_rally_labels(stem, strict=strict)
+    _forget_stroke_labels(stem, strict=strict)
+    _forget_match_row(stem, strict=strict)
+
+
+def _load_or_make_posture_plan(video_name, weeks=4, force=False, save=True):
     out_dir = OUTPUTS / video_name / 'posture'
     plan_path = out_dir / 'training_plan.json'
     summary_path = out_dir / 'drill_summary.json'
@@ -2802,7 +2947,8 @@ def _load_or_make_posture_plan(video_name, weeks=4, force=False):
         with open(summary_path, encoding='utf-8') as f:
             summary = json.load(f)
         plan = generate_plan(summary, weeks=weeks)
-        write_json(str(plan_path), plan)
+        if save:
+            write_json(str(plan_path), plan)
         return plan, 200
     except Exception as e:
         return {'error': str(e)}, 500
@@ -2810,7 +2956,7 @@ def _load_or_make_posture_plan(video_name, weeks=4, force=False):
 
 @app.route('/api/posture-plan/<video_name>', methods=['GET'])
 def api_posture_plan(video_name):
-    plan, status = _load_or_make_posture_plan(video_name)
+    plan, status = _load_or_make_posture_plan(video_name, save=_caller_can_write(video_name))
     return jsonify(plan), status
 
 
@@ -3002,6 +3148,7 @@ if __name__ == '__main__':
         print('No owner account yet, so nobody can sign in. Run '
               'python -m badminton_analysis.auth.migrate --owner-email <your email> (docs/runbooks/pilot-accounts.md)')
     _recover_resegment_at_startup()
+    _sweep_deletions_at_startup()
     try:   # one-time: filled rows of the DJI stroke-label sheet become owner labels
         with _STROKE_LABELS_LOCK:
             from badminton_analysis.stroke import owner_labels as _owner_labels

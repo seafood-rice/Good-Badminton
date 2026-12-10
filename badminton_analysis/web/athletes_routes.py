@@ -62,6 +62,23 @@ def _json_object():
     return body if isinstance(body, dict) else None
 
 
+def _hide_unseen_athletes(node, visible_profile):
+    """A copy of a match view with every side naming an athlete the caller cannot see replaced by None (a coach
+    of one profile must not learn the ids of the sharer's other profiles from a shared match's record)."""
+    if isinstance(node, dict):
+        out = {}
+        for key, value in node.items():
+            if (isinstance(value, dict) and isinstance(value.get('athlete_id'), str)
+                    and not visible_profile(value['athlete_id'])):
+                out[key] = None
+            else:
+                out[key] = _hide_unseen_athletes(value, visible_profile)
+        return out
+    if isinstance(node, list):
+        return [_hide_unseen_athletes(item, visible_profile) for item in node]
+    return node
+
+
 def register(app, *, store_path, lock, safe_stem, visible_stem=None, visible_profile=None,
              squads_allowed=None, link_check=None, forget_profile=None):
     """Register the routes on ``app``.
@@ -323,7 +340,10 @@ def register(app, *, store_path, lock, safe_stem, visible_stem=None, visible_pro
         # The effective record: a part reads as its primary's (with part_of and
         # sides_swapped), a primary with parts also lists them; any other record
         # is returned exactly as stored.
-        return jsonify(libathletes.match_view(data, clean_stem))
+        view = libathletes.match_view(data, clean_stem)
+        if visible_profile is not None:
+            view = _hide_unseen_athletes(view, visible_profile)
+        return jsonify(view)
 
     @bp.route('/api/matches/<stem>', methods=['PUT'])
     def put_match(stem):

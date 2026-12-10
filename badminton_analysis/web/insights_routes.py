@@ -101,7 +101,8 @@ def _int_pct(value):
 
 
 def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_stem,
-             visible_stem=None, visible_profile=None, visible_job=None, squads_allowed=None):
+             visible_stem=None, visible_profile=None, visible_job=None, squads_allowed=None,
+             job_access=None):
     """Register the routes on ``app``.
 
     ``videos()`` / ``outputs()`` return the directories, ``athletes_path()`` the
@@ -113,7 +114,9 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
     ``visible_stem(stem)`` / ``visible_profile(id)`` -> bool, ``visible_job(job_id, job)`` -> bool and
     ``squads_allowed()`` -> bool (squads are the owner's). ``None`` (the default, used by the blueprint's
     own unit tests) means no filter; ``app.py`` always passes all four
-    (tests/test_auth_listings_wired.py asserts it).
+    (tests/test_auth_listings_wired.py asserts it). ``job_access(job_id, job)`` -> ``'write'`` or ``'read'`` puts
+    ``access`` on every job row (the caller's access to the job's match; ``job`` is None for a detached row) so the UI
+    hides cancel / pause / resume for a coach's job.
     """
     bp = Blueprint('insights', __name__)
 
@@ -355,7 +358,10 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
             if visible_job is not None and not visible_job(job_id, job):
                 continue
             try:
-                rows.append(_memory_row(order, job_id, job, now))
+                row = _memory_row(order, job_id, job, now)
+                if job_access is not None:
+                    row[2]['access'] = job_access(job_id, job)
+                rows.append(row)
             except Exception as exc:
                 _log_failure('one job row', exc)
         base = len(snapshot)
@@ -373,6 +379,8 @@ def register(app, *, videos, outputs, athletes_path, athletes_lock, jobs, safe_s
                 _log_failure('one detached row', exc)
                 continue
             if row is not None:
+                if job_access is not None:
+                    row[2]['access'] = job_access(path.name, None)
                 rows.append(row)
         rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
         return jsonify([r[2] for r in rows])

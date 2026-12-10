@@ -243,3 +243,8 @@
 .pf-overlay{position:fixed;inset:0;z-index:60;overflow:auto;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);}
 .pf-overlay .auth-screen{min-height:0;background:transparent;}
 .pf-for{display:flex;flex-direction:column;gap:6px;margin:8px 0;}
+.sh-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.sh-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.sh-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.shell-btn.danger{border-color:var(--bad, #c0392b);color:var(--bad, #c0392b);}
+.shell-btn.danger:disabled{opacity:.5;}

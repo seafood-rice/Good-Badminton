@@ -4,6 +4,7 @@
 import { t } from '../core/i18n.js';
 import { ago } from '../core/format.js';
 import { formatHash } from '../core/router.js';
+import { canControlJob } from '../core/access.js';
 import { api, errorText } from '../core/api.js';
 import { h, hasDOM, setStyle, setText } from '../widgets/frame.js';
 import { strokeModelCard, describeCode } from '../widgets/strokemodel.js';
@@ -62,6 +63,7 @@ export function groupJobs(jobs) {
       updated: isNum(j.updated) ? j.updated : null,
       tone: toneOf(status),
       active: isActive,
+      access: j.access === 'read' ? 'read' : 'write',      // the caller's access to the job (server: /api/jobs `access`)
       // A finished match opens its match details page; a posture run keeps the posture report screen.
       resultsHash: status === 'completed' && stem
         ? (kind === 'posture' ? formatHash('results', { stem }, { mode: 'posture' }) : formatHash('matches', { stem }))
@@ -230,7 +232,7 @@ export function mount(container, ctx = {}) {
       msgEl,
       h('div', { class: 'pv-foot' }, [
         updEl,
-        ...jobActions(r).map((name) => h('button', { type: 'button', class: 'ov-btn small' + (name === 'resume' ? ' primary' : ''), onclick: (e) => act(name, r.id, e.currentTarget) }, t('pv.' + name, lang))),
+        ...(canControlJob(r) ? jobActions(r) : []).map((name) => h('button', { type: 'button', class: 'ov-btn small' + (name === 'resume' ? ' primary' : ''), onclick: (e) => act(name, r.id, e.currentTarget) }, t('pv.' + name, lang))),
         r.resultsHash ? h('a', { href: r.resultsHash, class: 'kw-link', 'data-xf': '' }, t('pv.open_results', lang)) : null,
       ]),
     ]);

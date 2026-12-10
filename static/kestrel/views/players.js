@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { fmtNumber } from '../core/format.js';
 import { api, errorText } from '../core/api.js';
 import { h, hasDOM } from '../widgets/frame.js';
+import { playerControls, isAdmin } from '../core/access.js';
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const nameOf = (x) => (x && typeof x.name === 'string' ? x.name : '');
@@ -39,6 +40,10 @@ export function mount(container, ctx = {}) {
   container.appendChild(root);
 
   const toast = (key) => { if (typeof ctx.toast === 'function') ctx.toast(t(key, lang)); };
+  // What this account may change (the server refuses the rest): admin-only add / delete / squads, and no edits on a
+  // coach's shared athlete.
+  const profilesOf = () => (ctx.store && typeof ctx.store.get === 'function' ? ctx.store.get().profiles : null);
+  const controls = (athleteId) => playerControls(ctx.account, profilesOf(), athleteId);
 
   function focusKey(key) {
     if (!key) return;
@@ -190,13 +195,14 @@ export function mount(container, ctx = {}) {
     });
     const rename = renameControl('athlete', a);
     const renaming = state.renaming === `athlete:${a.id}`;
+    const can = controls(a.id);
     return h('li', { class: 'pl-row' }, [
       h('span', { class: 'tb-avatar', 'aria-hidden': 'true' }, nameOf(a).trim().charAt(0).toUpperCase() || '?'),
-      renaming ? rename.el : h('span', { class: 'pl-name' }, nameOf(a)),
+      renaming && can.edit ? rename.el : h('span', { class: 'pl-name' }, nameOf(a)),
       h('span', { class: 'mono kw-muted pl-count' }, t('players.matches_count', lang, { n: fmtNumber(a.matches || 0) })),
-      sel,
-      renaming ? null : rename.el,
-      deleteButton('athlete', a),
+      can.edit ? sel : null,
+      renaming || !can.edit ? null : rename.el,
+      can.remove ? deleteButton('athlete', a) : null,
       err,
     ]);
   }
@@ -221,7 +227,9 @@ export function mount(container, ctx = {}) {
       if (!state.error) root.appendChild(h('div', { class: 'card ov-state', role: 'status', 'aria-busy': 'true' }, h('div', { class: 'k-label' }, t('state.loading', lang))));
       return;
     }
-    root.appendChild(h('section', { class: 'card hud pl-forms', 'aria-label': t('players.add_athlete', lang) }, [addForm('athlete'), addForm('squad')]));
+    if (isAdmin(ctx.account)) {
+      root.appendChild(h('section', { class: 'card hud pl-forms', 'aria-label': t('players.add_athlete', lang) }, [addForm('athlete'), addForm('squad')]));
+    }
     if (!d.athletes.length && !d.squads.length) {
       root.appendChild(h('div', { class: 'card ov-state ov-empty' }, [
         h('div', { class: 'ov-empty-title' }, t('players.empty.title', lang)),
@@ -238,7 +246,7 @@ export function mount(container, ctx = {}) {
           h('div', { class: 'card-sub' }, g.squad ? t('players.athletes_count', lang, { n: fmtNumber(g.athletes.length) }) : t('players.unassigned_hint', lang)),
         ]),
       ];
-      if (g.squad) {
+      if (g.squad && isAdmin(ctx.account)) {
         const rn = renameControl('squad', g.squad);
         headBits.push(h('div', { class: 'pl-actions' }, [rn.el, deleteButton('squad', g.squad)]));
       }

@@ -13,7 +13,8 @@ Error bodies are static bilingual strings (``中文 / English``); nothing from a
 """
 from flask import Blueprint, g, jsonify, request
 
-from badminton_analysis.auth import access, markets, matches, profiles, proposals
+from badminton_analysis.auth import (accounts, access, deletion, mail, markets, matches, profiles, proposals,
+                                     shares, tokens)
 from badminton_analysis.auth.enforce import context
 from badminton_analysis.library import athletes as libathletes
 
@@ -32,6 +33,18 @@ _SAVE_FAILED = {'error': '无法保存档案，请重试 / could not save the pr
 _STORE_UNREADABLE = {'error': '运动员存储不可读，未被覆盖 / athlete store unreadable, not overwritten'}
 _UNKNOWN_VIDEO = {'error': '未知的视频 / unknown video'}
 _UNKNOWN_ATHLETE = {'error': '未知的运动员 / unknown athlete'}
+_BAD_EMAIL = {'error': '邮箱地址无效 / invalid email address'}
+_SELF_SHARE = {'error': '不能与自己分享 / you cannot share a profile with yourself', 'reason': 'self'}
+_SHARE_RATE = {'error': '请求过于频繁，请稍后再试 / too many requests, try again later', 'reason': 'rate'}
+_SHARE_DAILY = {'error': '今天的分享次数已用完，请明天再试 / you have reached the daily sharing limit, try again tomorrow',
+                'reason': 'share_limit'}
+_TOO_MANY_COACHES = {'error': '教练数量已达上限 / coach limit reached for this profile', 'reason': 'limit'}
+_UNSAFE_MATCH = {'error': '该档案有一场比赛的编号无法安全删除，请联系管理员 / a match of this profile has an id that cannot be '
+                          'deleted safely, ask the administrator', 'reason': 'unsafe'}
+_UNKNOWN_PROFILE = {'error': '未知的档案 / unknown profile'}
+_WRONG_CONFIRM = {'error': '请输入档案的完整名称以确认 / type the exact profile name to confirm', 'reason': 'confirm'}
+_JOBS_ACTIVE = {'error': '该档案的比赛正在分析中，请先取消或等待完成 / an analysis of this profile is running or '
+                         'queued, cancel it or wait', 'reason': 'jobs'}
 _LINKED = {'error': '该比赛已关联其他视频，请先取消关联 / this match is linked to other videos, unlink them first',
            'reason': 'linked'}
 
@@ -41,9 +54,10 @@ def _kind(row):
     return {'guardian': 'child', 'coach': 'shared'}.get(row['relation'], 'me')
 
 
-def register(app, *, athletes_path, athletes_lock):
+def register(app, *, athletes_path, athletes_lock, deletion_hooks):
     """``athletes_path()`` / ``athletes_lock()`` as for the athletes routes (the accounts database is found
-    through the enforcer's context)."""
+    through the enforcer's context). ``deletion_hooks()`` returns the ``auth.deletion.Hooks`` of the app (file
+    removal, athlete removal, file counts, job check) for the delete-my-data routes."""
     bp = Blueprint('profiles', __name__)
 
     def _path():
@@ -167,5 +181,133 @@ def register(app, *, athletes_path, athletes_lock):
         if not matches.set_profile(_path(), stem, canonical):
             return jsonify(_UNKNOWN_VIDEO), 404
         return jsonify({'ok': True, 'match_id': stem, 'profile_id': canonical})
+
+    # ----------------------------------------------------------------- share with a coach (spec 8)
+
+    def _profile_name(profile_id):
+        with athletes_lock():
+            store = libathletes.load(athletes_path())
+        return (store['athletes'].get(profile_id) or {}).get('name') or ''
+
+    def _canonical(profile_id):
+        return getattr(g, 'profile_id', None) or profile_id
+
+    @bp.route('/api/profiles/<profile_id>/shares', methods=['GET'])
+    def list_shares(profile_id):
+        return jsonify({'shares': shares.list_coaches(_path(), _canonical(profile_id))})
+
+    @bp.route('/api/profiles/<profile_id>/shares', methods=['POST'])
+    def add_share(profile_id):
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify(_BAD_BODY), 400
+        profile_id = _canonical(profile_id)
+        ctx = context()
+        path = ctx.path()
+        try:
+            email = accounts.normalize_email(body.get('email'))
+        except accounts.InvalidEmail:
+            return jsonify(_BAD_EMAIL), 400
+        # The account's own share budget (not the sign-in per-address one: behind a tunnel everyone shares an
+        # address), counted before anything is looked up, so a 429 says nothing about accounts either.
+        if not tokens.allow_share_request(path, g.account.id, ctx.clock()):
+            return jsonify(_SHARE_RATE), 429
+        try:
+            coach, _created, granted = shares.add_coach(path, profile_id, g.account, email)
+        except shares.SelfShare:
+            return jsonify(_SELF_SHARE), 400
+        except shares.AlreadyHasAccess:
+            # An account that already owns or guards the profile: answered like any other share that adds
+            # nothing (no grant, no email), so the answer does not say whose account that is.
+            return jsonify({'ok': True, 'email': email, 'already': True, 'emailed': False}), 200
+        except shares.EmailUnavailable:
+            # a deleted account's address: like any share that adds nothing (no grant, no email)
+            return jsonify({'ok': True, 'email': email, 'already': True, 'emailed': False}), 200
+        except shares.LimitReached:
+            return jsonify(_TOO_MANY_COACHES), 409
+        except shares.SharerLimit:
+            return jsonify(_SHARE_DAILY), 429
+        except shares.NoProfile:
+            return jsonify(_UNKNOWN_PROFILE), 404
+        emailed = granted and _email_coach(path, coach)
+        # Same body and status whether the address was new or already had an account: no account id, no
+        # `created`. (The list of shares, for the sharer's own profile, still names account ids for Revoke.)
+        return jsonify({'ok': True, 'email': coach.email, 'already': not granted,
+                        'emailed': bool(emailed)}), (201 if granted else 200)
+
+    def _email_coach(path, coach):
+        """Send the coach a sign-in link with the one-line share notice. The grant stands whatever happens here:
+        a hit per-email limit (3 links per 15 minutes) or a mail problem only means ``emailed`` is False."""
+        ctx = context()
+        try:
+            raw = tokens.issue_login_token(path, coach, request.remote_addr, ctx.clock())
+        except tokens.RateLimited:
+            print(f'auth: no share email sent ({tokens.EMAIL_LIMIT} sign-in links already sent to this address '
+                  f'in {tokens.EMAIL_WINDOW // 60} minutes)', flush=True)
+            return False
+        try:
+            subject, text = mail.share_message(raw, g.account.email)
+            mail.deliver(ctx.mailer(), coach.email, subject, text,
+                         on_failure=lambda: tokens.void_login_token(path, raw))
+        except mail.MailConfigError as exc:
+            print(f'auth: mail is not configured ({exc}); no share email was sent')
+            tokens.void_login_token(path, raw)
+            return False
+        return True
+
+    @bp.route('/api/profiles/<profile_id>/shares/<account_id>', methods=['DELETE'])
+    def revoke_share(profile_id, account_id):
+        if not shares.revoke(_path(), _canonical(profile_id), account_id):
+            return jsonify(_UNKNOWN_PROFILE), 404
+        return jsonify({'ok': True})
+
+    # ---------------------------------------------------------------- delete my data (spec 9)
+
+    @bp.route('/api/profiles/<profile_id>/delete-preview', methods=['GET'])
+    def delete_preview(profile_id):
+        profile_id = _canonical(profile_id)
+        if profiles.get(_path(), profile_id) is None:
+            return jsonify(_UNKNOWN_PROFILE), 404
+        counts = deletion.preview(_path(), profile_id, deletion_hooks())
+        name = _profile_name(profile_id)
+        # Match records that are NOT this profile's own matches but name the athlete as a side (the legacy
+        # owner's opponents, an athlete another account's record points at): they stay, with the side cleared.
+        own = {stem.lower() for stem in deletion.profile_stems(_path(), profile_id)}
+        with athletes_lock():
+            store = libathletes.load(athletes_path())
+        # Only records the caller can see are counted (the number must not tell how many of someone else's matches
+        # name this athlete); the clearing itself still covers every record.
+        visible = access.visible_match_ids(_path(), g.account, list(store['matches']))
+        references = sum(1 for stem, record in store['matches'].items()
+                         if stem.lower() not in own and stem in visible
+                         and profile_id in libathletes.record_athlete_ids(record))
+        # `confirm` is what the person must type: the name, or the id for a profile that has none
+        return jsonify({'ok': True, 'profile_id': profile_id, 'name': name, 'confirm': name or profile_id,
+                        'references': references, **counts})
+
+    @bp.route('/api/profiles/<profile_id>/delete', methods=['POST'])
+    def delete_profile(profile_id):
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify(_BAD_BODY), 400
+        profile_id = _canonical(profile_id)
+        path = _path()
+        if profiles.get(path, profile_id) is None:
+            return jsonify(_UNKNOWN_PROFILE), 404
+        # The gate: the exact profile name (the id when the profile has none). Nothing is touched before it.
+        expected = _profile_name(profile_id) or profile_id
+        if body.get('confirm') != expected:
+            return jsonify(_WRONG_CONFIRM), 400
+        hooks = deletion_hooks()
+        try:
+            log_id = deletion.begin(path, g.account, profile_id, hooks)
+        except deletion.JobsActive as exc:
+            return jsonify({**_JOBS_ACTIVE, 'matches': exc.stems}), 409
+        except deletion.UnsafeStem:
+            return jsonify(_UNSAFE_MATCH), 409
+        except LookupError:
+            return jsonify(_UNKNOWN_PROFILE), 404
+        complete = deletion.finish(path, log_id, profile_id, hooks)
+        return jsonify({'ok': True, 'complete': complete})
 
     app.register_blueprint(bp)

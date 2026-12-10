@@ -61,7 +61,7 @@ def test_in_memory_job_serialises_without_the_proc_handle(env):
     res = c.get("/api/jobs")
     assert res.status_code == 200
     (job,) = res.get_json()
-    assert set(job) == {"id", "video", "kind", "status", "stage", "progress",
+    assert set(job) == {"id", "video", "kind", "status", "stage", "progress", "access",
                         "message", "updated"}
     assert job["id"] == "clip" and job["video"] == "clip"
     assert job["kind"] == "match" and job["status"] == "running"

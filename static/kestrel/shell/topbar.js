@@ -102,7 +102,7 @@ function nameOf(list, id) {
 
 /**
  * opts: {onScope(nextScopeQuery), onPalette(), onToggleTheme(), onNotifications(), onSignOut()?, onProfile(id)?,
- * onAddChild()?}. The sign-out button shows only when onSignOut is given; the profile switcher only when `profiles` is
+ * onAddChild()?, onShare(profileId)?, onDeleteData(profileId)?}. The sign-out button shows only when onSignOut is given; the profile switcher only when `profiles` is
  * (an array) in update() and onProfile is given.
  * Returns {el, update({lang, theme, scope, athletes, running, profiles?, profile?})}: `profiles` are the account's
  * profiles (core/profiles.js normProfiles) and `profile` the selected id ('' = all matches).
@@ -205,6 +205,13 @@ export function createTopbar(opts) {
     const rows = model.items.map((i) => ({ label: i.label, sub: i.tag, checked: i.checked, pick: () => opts.onProfile(i.id) }));
     if (model.canAddChild && typeof opts.onAddChild === 'function') {
       rows.push({ label: t('profile.add_child', L), action: true, pick: () => opts.onAddChild() });
+    }
+    for (const a of model.actions) {
+      if (a.key === 'share' && typeof opts.onShare === 'function') {
+        rows.push({ label: t('share.menu', L), action: true, pick: () => opts.onShare(a.id) });
+      } else if (a.key === 'delete' && typeof opts.onDeleteData === 'function') {
+        rows.push({ label: t('delete_data.menu', L), action: true, pick: () => opts.onDeleteData(a.id) });
+      }
     }
     return rows;
   }

@@ -28,6 +28,7 @@ import { clipsPanel } from '../widgets/clips.js';
 import { planPanel } from '../widgets/plan.js';
 import { strategyPanel } from '../widgets/strategy.js';
 import { strokeLabelsBlock } from '../widgets/strokelabels.js';
+import { canEditLabels } from '../core/access.js';
 import { openDeleteDialog } from '../widgets/videotools.js';
 import {
   normaliseLabels, applyVerdict, addPoint, segmentState, tally, pooledTally, reconciliationStatus, keyToAction,
@@ -545,6 +546,7 @@ export function mount(container, ctx = {}) {
     refs.addBtn = h('button', {
       type: 'button', class: 'ws-pt-add', title: t('ws.pt.add', lang), onclick: () => openAddPrompt(),
     }, '+ ' + t('ws.pt.add', lang));
+    refs.addBtn.hidden = !canLabel();
     const player = createPlayer({
       files: files.map((f) => endpoints.output(s, f)),
       extra: refs.addBtn,
@@ -1139,9 +1141,11 @@ export function mount(container, ctx = {}) {
     sec.appendChild(dl);
     const note = signalNote(m.summary, lang, m.rallies.length);
     if (note) sec.appendChild(h('div', { class: 'ws-sum-note' }, note));
-    if (u) sec.appendChild(pointBlock(u));
-    sec.appendChild(strokesBlock(u));
-    if (state.addPrompt) sec.appendChild(addPromptBlock());
+    if (canLabel()) {              // labels are the owner's (admin) and never on a read-only match
+      if (u) sec.appendChild(pointBlock(u));
+      sec.appendChild(strokesBlock(u));
+      if (state.addPrompt) sec.appendChild(addPromptBlock());
+    }
     return sec;
   }
 
@@ -1299,7 +1303,7 @@ export function mount(container, ctx = {}) {
   }
 
   function openAddPrompt() {
-    if (!state.model || state.view === 'whole') return;
+    if (!state.model || state.view === 'whole' || !canLabel()) return;
     const v = refs.video;
     const now = v && isNum(v.currentTime) ? v.currentTime : 0;
     state.addPrompt = { time: Math.round(now * 100) / 100 };
@@ -1409,7 +1413,7 @@ export function mount(container, ctx = {}) {
   function onLabelKey(e) {
     if (state.destroyed || !state.model || state.view === 'whole' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing(e.target)) return;
     const act = keyToAction(e.key);
-    if (!act || !currentUnit()) return;
+    if (!act || !currentUnit() || !canLabel()) return;
     // Not under a dialog, the palette or a peek panel (they own the keys).
     if (typeof document.querySelector === 'function' && document.querySelector('.modal-overlay, .pop, .palette-root, .peek-root, .info-dialog')) return;
     e.preventDefault();
@@ -1544,6 +1548,16 @@ export function mount(container, ctx = {}) {
     return h('div', { class: 'ws-tabwrap' }, [bar, refs.tabPanel]);
   }
 
+  /** May this account edit labels here: the admin, on a match it can write (not a coach's shared one). */
+  function canLabel() {
+    return canEditLabels(ctx.account, state.video);
+  }
+
+  /** True for a match shared read-only (a coach's): /api/videos says `access: 'read'` for the shown video. */
+  function isReadOnly() {
+    return !!(state.video && state.video.access === 'read');
+  }
+
   /** The open tab's body: built on first open and kept, so switching back keeps its state. */
   function tabBody(id) {
     if (panels[id]) return panels[id].el;
@@ -1555,11 +1569,11 @@ export function mount(container, ctx = {}) {
       p = { el: techniquePanel({ lang, summary: techniqueSummary(state.tech, { doubles: !!state.dbl || state.model.summary.doubles }) }) };
     } else if (id === 'clips') {
       const sm = state.model.summary;
-      p = clipsPanel({ stem: s, lang, rallyOk: sm.hasFile && !sm.failed && sm.count > 0 });
+      p = clipsPanel({ stem: s, lang, rallyOk: sm.hasFile && !sm.failed && sm.count > 0, readOnly: isReadOnly() });
     } else if (id === 'plan') {
-      p = planPanel({ stem: s, lang });
+      p = planPanel({ stem: s, lang, readOnly: isReadOnly() });
     } else if (id === 'strategy') {
-      p = strategyPanel({ stem: s, lang });
+      p = strategyPanel({ stem: s, lang, readOnly: isReadOnly() });
     } else {
       // Strokes: the distribution card (singles only) above the stroke list (doubles: the hits table).
       p = { el: h('div', { class: 'ws-strokes-tab' }, [state.dbl ? null : distributionCard(), refs.listSec]) };

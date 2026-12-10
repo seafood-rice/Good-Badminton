@@ -179,6 +179,10 @@ export const endpoints = {
   videos: (q) => '/api/videos' + qs({ profile: q && q.profile }),
   profiles: () => '/api/profiles',
   matchProfile: (stem) => '/api/matches/' + enc(stem) + '/profile',
+  profileShares: (id) => '/api/profiles/' + enc(id) + '/shares',
+  profileShare: (id, accountId) => '/api/profiles/' + enc(id) + '/shares/' + enc(accountId),
+  profileDeletePreview: (id) => '/api/profiles/' + enc(id) + '/delete-preview',
+  profileDelete: (id) => '/api/profiles/' + enc(id) + '/delete',
   videoTags: (stem) => '/api/videos/' + enc(stem) + '/tags',
   tagRename: () => '/api/tags/rename',
   tag: (name) => '/api/tags/' + enc(name),
@@ -248,6 +252,17 @@ export const api = {
   profiles: (opts) => getJSON(endpoints.profiles(), opts),
   createProfile: (body, opts) => sendJSON('POST', endpoints.profiles(), body, opts),
   setMatchProfile: (stem, profileId, opts) => sendJSON('PUT', endpoints.matchProfile(stem), { profile_id: profileId }, opts),
+  // Share with my coach (spec section 8): shares -> {shares: [{account_id, email, granted_at}]}; shareProfile answers
+  // {ok, account_id, email, created, already, emailed} (201, or 200 when already shared) or a 400/409 whose body.reason
+  // is self | owner | limit; revokeShare is 200 or 404. Only the owner or a guardian of the profile may call these.
+  profileShares: (id, opts) => getJSON(endpoints.profileShares(id), opts),
+  shareProfile: (id, email, opts) => sendJSON('POST', endpoints.profileShares(id), { email }, opts),
+  revokeShare: (id, accountId, opts) => sendJSON('DELETE', endpoints.profileShare(id, accountId), undefined, opts),
+  // Delete my data (spec section 9): the preview is {name, confirm, matches, files, size_mb}; deleteProfile takes the
+  // exact name and answers {ok, complete} (complete false: the rest is finished at the next start), a 400 with reason
+  // 'confirm', or a 409 with reason 'jobs' (an analysis is queued or running).
+  profileDeletePreview: (id, opts) => getJSON(endpoints.profileDeletePreview(id), opts),
+  deleteProfile: (id, confirm, opts) => sendJSON('POST', endpoints.profileDelete(id), { confirm }, opts),
   // Library tools (the merged Matches page): whole-list tag replacement, tag rename / delete across videos, and the
   // "all" delete scope (source video + every output) with its preview. A 409 from deleteVideo means a job is running.
   setTags: (stem, tags, opts) => sendJSON('PUT', endpoints.videoTags(stem), { tags }, opts),

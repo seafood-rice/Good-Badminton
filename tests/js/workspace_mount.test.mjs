@@ -60,7 +60,7 @@ function doubles(stem = 'd') {
   };
 }
 
-async function withPage(fn, { routes = singles(), stem = 's', query = {}, before } = {}) {
+async function withPage(fn, { routes = singles(), stem = 's', query = {}, before, ctx = {} } = {}) {
   const { doc } = installEnv();
   if (before) before({ doc });
   const savedApi = { ...api };
@@ -74,7 +74,7 @@ async function withPage(fn, { routes = singles(), stem = 's', query = {}, before
   const container = doc.createElement('div');
   doc.body.appendChild(container);
   const router = { replace: (h) => calls.replace.push(h), navigate: (h) => calls.navigate.push(h) };
-  const inst = mount(container, { params: { stem }, query, lang: 'en', reduced: true, router });
+  const inst = mount(container, { params: { stem }, query, lang: 'en', reduced: true, router, ...ctx });
   try {
     for (let i = 0; i < 10; i++) await tick();
     await fn({ container, inst, calls, doc });
@@ -352,6 +352,24 @@ test('the Point block renders for the selected rally with the record names, the 
     assert.match(container.querySelector('.ws-tally').textContent, /Near 0 – Far 1 · 1 of 1 labelled/);
     assert.equal(container.querySelector('.ws-rc').getAttribute('data-status'), 'incomplete');
   }, { routes: labelled() });
+});
+
+test('a shared read-only match and a non-admin account get no Point block, stroke labels or Add point button', async () => {
+  const shared = labelled();
+  shared['/api/videos'] = [{ name: 's', has_posture: true, has_match: true, access: 'read' }];
+  await withPage(async ({ container }) => {
+    assert.equal(pt(container), null, 'no Point block on a read-only match');
+    assert.equal(container.querySelector('.ws-pt-add').hidden, true);
+    assert.equal(container.querySelector('.ws-sl'), null);
+  }, { routes: shared });
+  await withPage(async ({ container }) => {
+    assert.equal(pt(container), null, 'labels are admin-only: a non-admin account has no Point block');
+    assert.equal(container.querySelector('.ws-pt-add').hidden, true);
+  }, { routes: labelled(), ctx: { account: { id: 'acc_x', is_admin: false } } });
+  await withPage(async ({ container }) => {
+    assert.ok(pt(container), 'the admin still has it');
+    assert.equal(container.querySelector('.ws-pt-add').hidden, false);
+  }, { routes: labelled(), ctx: { account: { id: 'acc_o', is_admin: true } } });
 });
 
 test('no labels and no outcomes file: the page still renders, the block offers the buttons, no badge', async () => {

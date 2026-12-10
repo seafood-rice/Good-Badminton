@@ -118,6 +118,12 @@ export function rowTags(row) {
 
 export const isSysTag = (tag) => SYS_TAGS.includes(tag);
 
+/** Pure: true for a video shared read-only (a coach's): /api/videos `access: 'read'`. Write controls are hidden for it. */
+export function readOnly(row) {
+  const video = row && typeof row === 'object' ? row.video : null;
+  return !!video && typeof video === 'object' && video.access === 'read';
+}
+
 /** A tag as shown: system tags localised, user tags verbatim. */
 export function tagLabel(tag, lang) {
   return isSysTag(tag) ? t('lib.sys.' + tag, lang) : str(tag);

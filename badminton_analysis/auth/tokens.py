@@ -51,6 +51,26 @@ def allow_link_request(path, ip, now=None):
     return True
 
 
+SHARE_LIMIT, SHARE_WINDOW = 20, 3600
+
+
+def allow_share_request(path, account_id, now=None):
+    """Count one share attempt by a signed-in account in its OWN bucket and say whether it may go on (False: 429).
+
+    Kept apart from the sign-in per-address budget (``allow_link_request``): behind a tunnel every user shares one
+    address, and sharing must not be able to lock everyone out of signing in. The key cannot collide with an
+    address (``share:`` prefix). Every well-formed attempt counts, whatever the target address."""
+    now = _now(now)
+    key = 'share:' + str(account_id)
+    with db.tx(path, immediate=True) as conn:
+        conn.execute('DELETE FROM link_requests WHERE ip = ? AND at < ?', (key, now - SHARE_WINDOW))
+        count = conn.execute('SELECT COUNT(*) FROM link_requests WHERE ip = ?', (key,)).fetchone()[0]
+        if count >= SHARE_LIMIT:
+            return False
+        conn.execute('INSERT INTO link_requests(ip, at) VALUES (?, ?)', (key, now))
+    return True
+
+
 def issue_login_token(path, account, ip, now=None):
     """A new sign-in token (the raw value, to be emailed) for ``account``.
 

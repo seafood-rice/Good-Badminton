@@ -42,7 +42,7 @@ function caveatText(c, lang) {
 }
 
 /** strategyPanel({stem, lang, api: {get(url), post(url, body)}, timers: {set, clear}}) -> {el, destroy}. */
-export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTimers } = {}) {
+export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTimers, readOnly = false } = {}) {
   let alive = true;
   let payload = null;
   let loadError = false;
@@ -218,11 +218,12 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
     }
     // Pilot accounts: the paid-only feature (a proposal). The server refuses regenerate with reason 'plan'.
     const planBlocked = payload.plan_allowed === false;
+    const noWrite = planBlocked || !!readOnly;        // a coach's shared match is read-only
     const bar = h('div', { class: 'ws-strat-bar' }, [
-      planBlocked || state === 'queued' || state === 'running' ? null : h('button', {
+      noWrite || state === 'queued' || state === 'running' ? null : h('button', {
         type: 'button', class: 'ov-btn small', disabled: busy ? true : null, onclick: () => regenerate(),
       }, t(state === 'none' ? 'strategy.generate' : 'strategy.regen', lang)),
-      !planBlocked && showReport && obj(rep.header).both_registered === true ? h('button', {
+      !noWrite && showReport && obj(rep.header).both_registered === true ? h('button', {
         type: 'button', class: 'ov-btn small', disabled: busy ? true : null, onclick: () => regenerate({ focus: otherSide(doc.focus) }),
       }, t('strategy.other_side', lang)) : null,
       showReport ? h('a', {
@@ -230,7 +231,8 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       }, t('strategy.export', lang)) : null,
     ]);
     root.appendChild(bar);
-    if (planBlocked) root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, t('plan.strategy_paid', lang)));
+    if (readOnly) root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, t('share.read_only_note', lang)));
+    else if (planBlocked) root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, t('plan.strategy_paid', lang)));
     if (actionError) root.appendChild(h('div', { class: 'mv-err', role: 'alert' }, actionError));
     if (state === 'queued' || state === 'running') {
       root.appendChild(h('div', { class: 'mv-hint', role: 'status' }, [
@@ -279,7 +281,9 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       if (!alive) return;
       busy = false;
       if (e && e.status === 409) payload = { ...obj(payload), enabled: true, status: 'pending', job: { status: 'pending' } };
-      else if (e && e.status === 403 && e.body && e.body.reason === 'plan') {
+      else if (e && e.status === 403 && e.body && e.body.reason === 'read_only') {
+        actionError = t('share.read_only_note', lang);
+      } else if (e && e.status === 403 && e.body && e.body.reason === 'plan') {
         payload = { ...obj(payload), plan_allowed: false };
       } else actionError = t('strategy.regen_failed', lang);
     }
