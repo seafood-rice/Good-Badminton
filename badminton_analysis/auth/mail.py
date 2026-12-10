@@ -10,6 +10,7 @@ import os
 import re
 import smtplib
 import ssl
+import threading
 from email.message import EmailMessage
 
 from . import config
@@ -111,6 +112,28 @@ def sender_from_env():
                       env['GB_SMTP_FROM'])
 
 
+def deliver(sender, to, subject, text, on_failure=None):
+    """Send now, or on a thread for a slow sender (so the answer takes no longer for a real account).
+
+    A failed send logs the server's reply (``describe_failure``: no address, no settings) and calls
+    ``on_failure`` (the caller voids the link so it does not count towards the per-email limit)."""
+    def run():
+        try:
+            sender.send(to, subject, text)
+        except Exception as exc:          # the link is lost; the user asks again
+            print(f'auth: sign-in email was not sent ({describe_failure(exc)})', flush=True)
+            if on_failure is not None:
+                try:
+                    on_failure()
+                except Exception as cleanup_exc:
+                    print(f'auth: could not void the unsent link ({type(cleanup_exc).__name__})', flush=True)
+
+    if getattr(sender, 'slow', False):
+        threading.Thread(target=run, daemon=True).start()
+    else:
+        run()
+
+
 def login_link(raw_token):
     """The link to email. With ``GB_PUBLIC_URL`` it is absolute; without it (log backend only) it is
     a bare path, so a spoofed Host header can never put another domain in a link."""
@@ -125,4 +148,19 @@ def login_message(raw_token):
             f'如果不是您本人请求，请忽略此邮件。\n\n'
             f'Use this link to sign in to Kestrel (valid for 15 minutes, single use):\n{link}\n\n'
             f'If you did not ask for it, ignore this email.\n')
+    return subject, text
+
+
+def share_message(raw_token, sharer_email):
+    """(subject, text) of the email a coach gets when a profile is shared with them, in both languages: one
+    line saying who shared, then the usual single-use sign-in link. The line carries only the sharer's verified
+    (normalised) email and fixed words: nothing the sharer typed (no profile name), so the message cannot be
+    used to put text of their choosing in front of a stranger."""
+    link = login_link(raw_token)
+    subject = 'Kestrel 分享 / An athlete profile was shared with you on Kestrel'
+    text = (f'{sharer_email} 在 Kestrel 上与你分享了一个运动员档案。\n'
+            f'点击链接登录 Kestrel 查看（15 分钟内有效，只能使用一次）：\n{link}\n\n'
+            f'{sharer_email} shared an athlete profile with you on Kestrel.\n'
+            f'Use this link to sign in to Kestrel and view it (valid for 15 minutes, single use):\n{link}\n\n'
+            f'If you were not expecting this, ignore this email.\n')
     return subject, text

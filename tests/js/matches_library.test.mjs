@@ -243,3 +243,23 @@ test('an open record editor survives typing in search: same node, typed value ke
     assert.equal(doc.activeElement, search);
   });
 });
+
+test('a video shared read-only (access "read") has no Record, Analyse, tags or delete controls', async () => {
+  const videos = () => [
+    vid('m1', { status: 'analyzed', has_match: true, access: 'read' }),
+    vid('m2', { status: 'analyzed', has_match: true, access: 'read' }),
+    vid(ODD, { status: 'analyzed', has_match: true, has_posture: true, access: 'write' }),
+    vid('fresh', { date: '2026-10-05', access: 'read' }),
+  ];
+  await withView(async ({ container }) => {
+    const m1 = container.querySelector('[data-row="m1"]');
+    assert.equal(m1.querySelector('[data-rec="m1"]'), null, 'no Record for a read-only match');
+    assert.equal(m1.querySelector('[data-menu="m1"]'), null, 'no menu when it would hold only write items');
+    assert.ok(m1.textContent.includes('Axelsen'), 'it still shows the match');
+    const fresh = container.querySelector('[data-row="fresh"]');
+    assert.ok(!everything(fresh).some((e) => e.tagName === 'A' && e.textContent === 'Analyse'));
+    const own = everything(container).find((e) => e.hasAttribute('data-row') && e.getAttribute('data-row') === ODD);
+    assert.ok(everything(own).some((e) => e.getAttribute && e.getAttribute('data-rec') === ODD), 'a writable match keeps Record');
+    assert.ok(everything(own).some((e) => e.getAttribute && e.getAttribute('data-menu') === ODD), 'and its menu');
+  }, { videos });
+});

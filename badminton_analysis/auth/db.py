@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import proposals
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _SCHEMA_V1 = """
 CREATE TABLE IF NOT EXISTS accounts(
@@ -109,6 +109,11 @@ _V4_MATCH_ID_NOCASE = "CREATE UNIQUE INDEX IF NOT EXISTS matches_id_nocase ON ma
 _V4_COLLISIONS = ("SELECT lower(id) AS k, group_concat(id, ', ') AS ids FROM matches "
                   "GROUP BY lower(id) HAVING COUNT(*) > 1")
 
+# v5 (PR 3, delete my data): a deletion_log row is written when a delete starts and gets ``done_at`` when its files
+# and rows are gone, so the start-up sweeper can find (and finish) a delete that was interrupted. The row holds ids
+# and counts only, never a name.
+_V5_DELETION_DONE = "ALTER TABLE deletion_log ADD COLUMN done_at TEXT"
+
 # Seeded by the schema (proposal): the paid-only features of the pilot.
 _SEED_FEATURES = tuple((key, 1, 1) for key in proposals.PAID_ONLY_FEATURES)
 
@@ -180,6 +185,14 @@ def ensure_schema(path):
                                      'remove or rename the duplicate rows by hand, then start again')
             conn.execute(_V4_MATCH_ID_NOCASE)
             conn.execute('UPDATE schema_meta SET version = 4')
+        if current is None or current < 5:
+            columns = {row['name'] for row in conn.execute('PRAGMA table_info(deletion_log)')}
+            if 'done_at' not in columns:
+                conn.execute(_V5_DELETION_DONE)
+            # rows written before this version are history, not pending work: only a row opened by this
+            # version's `begin` may be finished by the sweeper
+            conn.execute('UPDATE deletion_log SET done_at = at WHERE done_at IS NULL')
+            conn.execute('UPDATE schema_meta SET version = 5')
         conn.executemany('INSERT OR IGNORE INTO features(key, paid_only, enabled) VALUES (?, ?, ?)',
                          _SEED_FEATURES)
         conn.commit()

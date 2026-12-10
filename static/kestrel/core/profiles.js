@@ -72,7 +72,11 @@ export function switcherModel(profiles, selected, lang) {
     checked: sel === p.id,
   })));
   const current = items.find((i) => i.checked) || items[0];
-  return { current: current.label, selected: sel, items, canAddChild: true };
+  // Actions on the selected profile: only one the account owns or guards (a coach's shared profile is read-only).
+  const chosen = list.find((p) => p.id === sel);
+  const actions = chosen && canWrite(chosen) ? [{ key: 'share', id: chosen.id, name: chosen.name || chosen.id },
+    { key: 'delete', id: chosen.id, name: chosen.name || chosen.id }] : [];
+  return { current: current.label, selected: sel, items, canAddChild: true, actions };
 }
 
 /** Pure: the query for GET /api/videos for a selection (`{}` for all). */

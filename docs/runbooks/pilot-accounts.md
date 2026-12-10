@@ -153,13 +153,15 @@ bar switcher filters the library (`/api/videos?profile=<id>`) and the upload goe
 the display name (`matches.original_filename`). Two accounts uploading `IMG_1270.mov` get two different ids and
 never see each other's. The client file name is never used in a path.
 
-**The schema upgrade on deploy.** `SCHEMA_VERSION` is now 4. `ensure_schema` runs the steps once at app start (and
+**The schema upgrade on deploy.** `SCHEMA_VERSION` is now 5. `ensure_schema` runs the steps once at app start (and
 again harmlessly):
 - v3 sets the legacy owner's plan from `free` to `paid` so strategy reports keep running for the owner (a later
   `migrate` run promoting an existing account to owner sets `paid` too).
 - v4 adds a unique index on `matches(id)` ignoring case (ids are folder names and Windows folders ignore case). If
   two existing rows already differ only by case the app refuses to start with `SchemaConflict` and lists them;
   nothing is changed, so remove or rename the duplicate by hand and start again. The live database has none.
+- v5 adds a `done_at` column to `deletion_log` (PR 3, delete my data). Older code refuses a version-5 database
+  the same way, so the rollback below needs the backup for PR 2 code as well.
 
 Nothing else changes: the 31 legacy matches keep `profile_id` NULL and the owner as uploader, and the five profiles
 stay as they are.
@@ -196,3 +198,57 @@ remembered), applies no profile filter and shows everything the account can see.
 
 **Known limits.** Tag rename and delete change only the acting account's videos (the owner's and the owner's unregistered ones). Athletes the owner adds through
 `POST /api/athletes` get no profile row, so they appear in the owner's lists but not in the switcher.
+
+## 8. Sharing with a coach and deleting a profile's data (PR 3)
+
+Open questions stay proposals: the coach limit below lives in `badminton_analysis/auth/proposals.py`
+(`MAX_COACH_GRANTS_PER_PROFILE`, a proposal of 5 active coaches per profile; `MAX_COACH_GRANTS_PER_SHARER_PER_DAY` 5
+and `MAX_ACCOUNTS_CREATED_PER_SHARER_PER_DAY` 3, proposals that count revoked grants too).
+
+**Share with my coach.** The owner or a guardian of a profile picks it in the top-bar switcher and chooses
+"Share with my coach...". Typing an email does three things in one step:
+- if no account has that email, a free account is created (this is the other way, besides `cli invite`, that an
+  account comes to exist, and it fits the invite-only proposal because only a signed-in owner or guardian can do it);
+- the account gets a read-only `coach` grant on that one profile;
+- a sign-in link is emailed with one line, "<the sharer's verified email> shared an athlete profile with you on
+  Kestrel" (zh and en). It carries nothing the sharer typed: no profile name, no free text.
+The answer is the same whether the address was new or already had an account (no account id, no `created`), and every
+share counts against the per-address sign-in-link budget (429 `rate`). A sharer is also capped per day (429
+`share_limit`), counting revoked grants, so share/revoke loops cannot mint accounts or emails. If the address already
+got 3 sign-in links in the last 15 minutes the grant still stands and the dialog says no email was sent; the coach can
+request a link on the sign-in page. Sharing with yourself is refused (400); sharing with an account that already
+owns or guards the profile, or already coaches it, adds nothing and sends nothing (200, `already: true`). An address
+whose account was deleted answers 400 `unavailable`. A coach created by a share meets the terms screen before anything
+else. A coach sees only that profile's matches (never the sharer's other profiles or unassigned matches; a shared
+match's record shows the other side as empty when it names a profile the coach cannot see), with `access: 'read'` on
+every row; every write route answers 403 `read_only`, a plan GET by a coach never writes a file, and the UI hides the
+write buttons (Record, Analyse, tags, clips, plan, strategy; rally and stroke labels and the Pipeline cancel / pause /
+resume; on Players the rename, squad and delete controls). The legacy `kestrel-legacy.js` screens are not gated: the
+server refuses their writes. Revoke ends access on the coach's next request (the match then answers 404); sharing again
+afterwards works and adds a new grant row, the old one stays as history. Labels, models and squads stay admin-only.
+Videos, outputs and templates are served `Cache-Control: private, no-store`.
+
+**Delete my data.** The owner or guardian of a profile picks "Delete my data..." in the same menu. The dialog shows
+how many matches and files will go and needs the exact profile name typed (the server checks it too: the profile id
+for a profile with no name). Then, in order:
+1. one transaction soft-deletes the profile and its matches and revokes every grant (everything vanishes at once),
+   and writes a `deletion_log` row with ids and counts only, no names. A running or queued job on any of the matches
+   refuses the delete first (409, "cancel it or wait"; this includes a relabel or re-segment run that owns the match);
+   a match whose id is not one plain path segment refuses it too (409 `unsafe`); nothing is written then;
+2. per match: the outputs folder, the video, the template image, rally and stroke labels, the tags entry and the match
+   record are removed (files are matched ignoring case, and the delete checks afterwards that none is left; a tag,
+   label or record cleanup that fails fails the step, and the match row goes last so a retry can still reach the
+   rest), then the athlete leaves `athletes.json` and every reference to it in other matches is cleared (those matches
+   stay; the dialog warns when other records name the athlete, e.g. an opponent);
+3. the profile, grants and consents rows are removed, uploaded matches keep a scrubbed tombstone row (id, uploader and
+   timestamps only) so the free plan's monthly count does not go back down, and the log row gets `done_at`.
+If any step fails, or a job started between step 1 and step 2, the request answers `complete: false` (the UI says the
+data is hidden and files finish at the next restart); the data is already invisible, and the **start-up sweeper**
+finishes it on the next app start (it logs `Delete my data: finished N interrupted delete(s)`). The sweeper only acts
+on a log row whose profile is already marked deleted (or gone): a stale open row for a live profile is left alone, and
+the v5 upgrade closes every pre-existing log row. To check by hand: `select * from deletion_log where done_at is null;`.
+**What a delete does not reach:** `*.corrupt-*` store backups, the SSD backups (`*.ssd-backup-*`) and NAS snapshots keep
+whatever they held; remove those by hand if a deletion request must cover them.
+Only matches whose profile is the deleted one are touched. On the owner's account that means the legacy matches
+assigned to that profile: legacy matches with no profile, and CLI runs with no row, are never removed by this.
+Deleting a whole account is not built yet (deferred).

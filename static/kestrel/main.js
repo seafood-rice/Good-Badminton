@@ -11,6 +11,7 @@ import { createStore } from './core/store.js';
 import { prefs, PREF_KEYS, normLang, normTheme, legacyTheme } from './core/prefs.js';
 import { api, installClientHeader, setAuthHandler } from './core/api.js';
 import { t } from './core/i18n.js';
+import { deleteOutcomeKey } from './core/shares.js';
 import { el, prefersReduced, isTyping } from './shell/dom.js';
 import { ALL as ALL_PROFILES, normProfiles, resolveSelected, needsFirstProfile } from './core/profiles.js';
 import { createRail, runningCount, activeCount } from './shell/rail.js';
@@ -172,6 +173,8 @@ export function start(root, opts = {}) {
     onSignOut: opts.onSignOut,
     onProfile: (id) => setProfile(id),
     onAddChild: () => openAddChild(),
+    onShare: (id) => openDialog('share', id),
+    onDeleteData: (id) => openDialog('delete', id),
   });
   const ground = createGround();
   const viewRoot = el('main', { id: 'k-view', class: 'k-view', tabindex: '-1' });
@@ -296,6 +299,36 @@ export function start(root, opts = {}) {
     }).catch(close);
   }
 
+  // The share-with-a-coach and delete-my-data dialogs (one at a time) open over the page like Add a child.
+  let dialogHost = null;
+  function openDialog(kind, profileId) {
+    if (dialogHost) return;
+    const L = store.get().lang;
+    const profile = (store.get().profiles || []).find((p) => p.id === profileId);
+    if (!profile) return;
+    const label = t(kind === 'share' ? 'share.menu' : 'delete_data.menu', L);
+    dialogHost = el('div', { class: 'pf-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': label });
+    document.body.appendChild(dialogHost);
+    const close = () => { if (dialogHost) { dialogHost.remove(); dialogHost = null; } };
+    import(kind === 'share' ? './views/share_dialog.js' : './views/delete_data.js').then((mod) => {
+      if (!dialogHost) return;
+      if (kind === 'share') {
+        mod.mountShareDialog(dialogHost, { lang: L, api, profile, onClose: close });
+      } else {
+        mod.mountDeleteData(dialogHost, {
+          lang: L, api, profile, onClose: close,
+          onDeleted: (outcome) => {
+            close();
+            toast(t(deleteOutcomeKey(outcome), store.get().lang));
+            prefs.set(PREF_KEYS.profile, ALL_PROFILES);
+            store.set({ profile: ALL_PROFILES, videos: null });
+            loadProfiles().then(() => { paintShell(); dispatch({ force: true, keepScroll: true }); });
+          },
+        });
+      }
+    }).catch(close);
+  }
+
   function loadVideos() {
     return api.videos({ timeout: 15000, profile: store.get().profile })
       .then((vids) => {
@@ -387,6 +420,7 @@ export function start(root, opts = {}) {
       store,
       router,
       api,
+      account: opts.account || null,
       lang: s.lang,
       theme: s.theme,
       themeAttr: legacyTheme(s.theme),
@@ -654,7 +688,7 @@ export async function bootstrap(root) {
       });
       return null;
     }
-    return start(root, { onSignOut: signOut, profiles });
+    return start(root, { onSignOut: signOut, profiles, account: me && me.account });
   };
   if (me && me.needs_terms) {
     const login = await import('./views/login.js');

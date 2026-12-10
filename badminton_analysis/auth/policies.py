@@ -182,6 +182,12 @@ POLICIES = {
     'profiles.list_profiles': _p(SIGNED_IN),
     'profiles.create_profile': _p(SIGNED_IN),
     'profiles.set_match_profile': _p(MATCH_WRITE, url_match('match_id'), second=json_profile()),
+    # sharing with a coach and delete my data (PR 3): the owner or guardian of the profile only
+    'profiles.list_shares': _p(PROFILE_WRITE, url_profile('profile_id')),
+    'profiles.add_share': _p(PROFILE_WRITE, url_profile('profile_id')),
+    'profiles.revoke_share': _p(PROFILE_WRITE, url_profile('profile_id')),
+    'profiles.delete_preview': _p(PROFILE_WRITE, url_profile('profile_id')),
+    'profiles.delete_profile': _p(PROFILE_WRITE, url_profile('profile_id')),
     # models
     'stroke_model.get_model': _ADMIN,
     'stroke_model.retrain': _ADMIN,

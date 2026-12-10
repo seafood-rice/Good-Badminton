@@ -21,7 +21,7 @@ import { IDENTITY_IDS, doublesPeekModel, identityOptionLabel, identityColor } fr
 import { prefs, PREF_KEYS } from '../core/prefs.js';
 import {
   libraryRows, activeStemsOf, rowTags, tagLabel, isSysTag, filterRows, sortRows, tagCounts, isFiltered, openTarget,
-  STATUS_FILTERS, EMPTY_FILTER,
+  STATUS_FILTERS, EMPTY_FILTER, readOnly,
 } from './library_model.js';
 import { openTagEditor, openTagManager, openDeleteDialog, closeTool } from '../widgets/videotools.js';
 
@@ -996,7 +996,7 @@ export function mount(container, ctx = {}) {
       type: 'button', class: 'ov-btn small', 'aria-label': `${t('mv.open_aria', lang, { name: p.stem })} (${label})`,
       onclick: () => openRow({ kind: 'match', stem: p.stem }, tr),
     }, t('link.open', lang));
-    const linkBtn = i === 0 ? null : h('button', {
+    const linkBtn = i === 0 || readOnly(p) ? null : h('button', {
       type: 'button', class: 'ov-btn small', 'aria-expanded': state.editing === p.stem ? 'true' : 'false',
       'aria-label': t('link.part_aria', lang, { name: p.stem }), 'data-rec': p.stem,
       onclick: () => toggleEditor(p.stem),
@@ -1054,9 +1054,10 @@ export function mount(container, ctx = {}) {
   function menuItems(r, nextStem) {
     const v = obj(r.video);
     const stem = r.stem;
-    const items = [{ key: 'lib.menu.tags', run: () => openTagEditor({ video: v, lang, knownTags: knownUserTags(), onClose: ({ changed }) => afterTool(stem, changed) }) }];
+    const ro = readOnly(r);
+    const items = ro ? [] : [{ key: 'lib.menu.tags', run: () => openTagEditor({ video: v, lang, knownTags: knownUserTags(), onClose: ({ changed }) => afterTool(stem, changed) }) }];
     if (v.has_posture) items.push({ key: 'lib.menu.posture', run: () => go(state.ctx, null, formatHash('results', { stem }, { mode: 'posture' })) });
-    items.push({
+    if (!ro) items.push({
       key: 'lib.menu.delete', danger: true,
       run: () => openDeleteDialog({
         stem, lang,
@@ -1115,16 +1116,17 @@ export function mount(container, ctx = {}) {
   /** The row's action buttons: Record (match rows) or Analyse (unanalysed videos), then "..." when the file exists. */
   function actions(r, name, nextStem) {
     const out = [];
+    const ro = readOnly(r);          // a coach's shared match: no Record, Analyse, tags or delete
     if (r.kind === 'match') {
-      out.push(h('button', {
+      if (!ro) out.push(h('button', {
         type: 'button', class: 'ov-btn small', 'aria-expanded': state.editing === r.stem ? 'true' : 'false',
         'aria-label': t('mv.record_aria', lang, { name }), 'data-rec': r.stem,
         onclick: () => toggleEditor(r.stem),
       }, t('mv.record_btn', lang)));
-    } else if (r.status === 'new' || r.status === 'court_set') {
+    } else if (!ro && (r.status === 'new' || r.status === 'court_set')) {
       out.push(h('a', { href: formatHash('new'), class: 'ov-btn small', 'aria-label': t('lib.analyse_aria', lang, { name }) }, t('lib.analyse', lang)));
     }
-    if (r.video) {
+    if (r.video && menuItems(r, nextStem).length) {
       const btn = h('button', {
         type: 'button', class: 'ov-btn small mv-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
         'aria-label': t('lib.menu_aria', lang, { name }), title: t('lib.menu', lang), 'data-menu': r.stem,
@@ -1301,7 +1303,7 @@ export function mount(container, ctx = {}) {
         statusChip({ status: partStatus(p) }),
         h('span', { class: 'mv-part-actions' }, [
           h('button', { type: 'button', class: 'ov-btn small', 'aria-label': `${t('mv.open_aria', lang, { name: p.stem })} (${label})`, onclick: () => openRow({ kind: 'match', stem: p.stem }, null) }, t('link.open', lang)),
-          i === 0 ? null : h('button', {
+          i === 0 || readOnly(p) ? null : h('button', {
             type: 'button', class: 'ov-btn small', 'aria-expanded': state.editing === p.stem ? 'true' : 'false',
             'aria-label': t('link.part_aria', lang, { name: p.stem }), 'data-rec': p.stem, onclick: () => toggleEditor(p.stem),
           }, t('link.part_btn', lang)),

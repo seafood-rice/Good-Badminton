@@ -86,8 +86,8 @@ function metaText(s, lang) {
   return parts.join(' · ');
 }
 
-/** planPanel({stem, lang, api: {get(url), post(url, body)}}) -> {el, destroy}. */
-export function planPanel({ stem, lang, api = defaultApi } = {}) {
+/** planPanel({stem, lang, api: {get(url), post(url, body)}, readOnly}) -> {el, destroy}. */
+export function planPanel({ stem, lang, api = defaultApi, readOnly = false } = {}) {
   let alive = true;
   let plan = null;
   let loc = 'court';
@@ -102,6 +102,7 @@ export function planPanel({ stem, lang, api = defaultApi } = {}) {
   const courtBtn = toggle('court', 'wsx.plan.court');
   const homeBtn = toggle('home', 'wsx.plan.home');
   const regenBtn = h('button', { type: 'button', class: 'ov-btn small', onclick: () => regenerate() }, t('wsx.plan.regen', lang));
+  regenBtn.hidden = !!readOnly;      // a coach's read-only view: the server refuses a regenerate too
   const bar = h('div', { class: 'ws-plan-bar', hidden: true }, [
     h('div', { class: 'ws-plan-loc', role: 'group' }, [courtBtn, homeBtn]),
     regenBtn,

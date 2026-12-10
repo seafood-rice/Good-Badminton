@@ -24,3 +24,12 @@ MAX_PROFILES_PER_ACCOUNT = 10
 # Proposal (question 7): the owner's existing athletes have no birth year, so they are treated as adults
 # until the owner sets one (see docs/runbooks/pilot-accounts.md).
 LEGACY_PROFILE_BIRTH_YEAR = None
+
+# Proposal: a profile may have this many active coach grants at once (checked inside the share transaction).
+MAX_COACH_GRANTS_PER_PROFILE = 5
+
+# Proposal: one account may make this many new coach grants per rolling 24 hours (revoked grants count), and may
+# cause this many new accounts to be created by its shares in the same time. Bounds the emails and accounts a
+# share/revoke loop can produce.
+MAX_COACH_GRANTS_PER_SHARER_PER_DAY = 5
+MAX_ACCOUNTS_CREATED_PER_SHARER_PER_DAY = 3

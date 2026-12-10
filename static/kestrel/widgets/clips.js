@@ -22,10 +22,11 @@ function failureText(lang, detail) {
 }
 
 /**
- * clipsPanel({stem, lang, rallyOk, api: {post(url, body)}, onDeleted}) -> {el, destroy}. `rallyOk` is whether the
+ * clipsPanel({stem, lang, rallyOk, api: {post(url, body)}, onDeleted, readOnly}) -> {el, destroy}.
+ * `readOnly` (a coach's shared match, /api/videos `access: 'read'`) hides the write buttons; the server refuses them anyway. `rallyOk` is whether the
  * match has rallies to cut; `onDeleted()` runs after the generated clips were deleted.
  */
-export function clipsPanel({ stem, lang, rallyOk = false, api = defaultApi, onDeleted } = {}) {
+export function clipsPanel({ stem, lang, rallyOk = false, api = defaultApi, onDeleted, readOnly = false } = {}) {
   let alive = true;
   let busy = false;
   const genBtn = h('button', { type: 'button', class: 'ov-btn small primary', disabled: !rallyOk }, t('wsx.clips.generate', lang));
@@ -33,8 +34,9 @@ export function clipsPanel({ stem, lang, rallyOk = false, api = defaultApi, onDe
   const err = h('div', { class: 'mv-err', role: 'alert' });
   const list = h('ul', { class: 'ws-clips-list' });
   const root = h('div', { class: 'ws-clips' }, [
-    h('div', { class: 'ws-clips-bar' }, [genBtn, delBtn]),
-    h('div', { class: 'mv-hint' }, rallyOk ? t('wsx.clips.hint', lang) : t('wsx.clips.no_rallies', lang)),
+    h('div', { class: 'ws-clips-bar' }, readOnly ? [] : [genBtn, delBtn]),
+    h('div', { class: 'mv-hint' }, readOnly ? t('share.read_only_note', lang)
+      : rallyOk ? t('wsx.clips.hint', lang) : t('wsx.clips.no_rallies', lang)),
     err,
     list,
   ]);

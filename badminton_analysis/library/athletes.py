@@ -672,6 +672,31 @@ def delete_athlete(data, athlete_id):
     return out, rewritten
 
 
+def erase_athlete(data, athlete_id):
+    """``(new_data, cleared_count)``: delete an athlete AND every trace of the person in the match records.
+
+    Unlike ``delete_athlete`` (which keeps the name as free text so the owner's history stays readable), a
+    side or doubles identity that referenced the athlete becomes ``None``: "delete my data" must not leave the
+    name behind in another match's record. Those matches stay. An unknown id is a no-op."""
+    out = copy.deepcopy(data)
+    if out["athletes"].pop(athlete_id, None) is None:
+        return out, 0
+    cleared = 0
+    for record in out["matches"].values():
+        for side in SIDES:
+            entry = record.get(side)
+            if isinstance(entry, dict) and entry.get("athlete_id") == athlete_id:
+                record[side] = None
+                cleared += 1
+        players = record.get("players")
+        if isinstance(players, dict):
+            for pid, entry in players.items():
+                if isinstance(entry, dict) and entry.get("athlete_id") == athlete_id:
+                    players[pid] = None
+                    cleared += 1
+    return out, cleared
+
+
 # -------------------------------------------------------------------- squads
 
 def add_squad(data, name):

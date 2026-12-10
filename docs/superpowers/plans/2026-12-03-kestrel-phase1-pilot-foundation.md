@@ -116,16 +116,64 @@ Built as a draft; deviations from the text above:
 
 ## PR 3: coach sharing and delete my data (stacked on PR 2)
 
-1. **Shares**: `profiles_routes.py` `GET/POST /api/profiles/<id>/shares`, `DELETE .../shares/<account_id>`;
+1. [x] **Shares**: `profiles_routes.py` `GET/POST /api/profiles/<id>/shares`, `DELETE .../shares/<account_id>`;
    creates the coach account if needed and sends a link. Tests: coach sees only shared profiles' matches, gets 403
    `read_only` on every write route, loses access on revoke (next request 404), re-share works.
-2. **Delete my data**: `auth/deletion.py` (spec section 9), reusing `/api/delete` scope-`all` helpers from `app.py`
+2. [x] **Delete my data**: `auth/deletion.py` (spec section 9), reusing `/api/delete` scope-`all` helpers from `app.py`
    (move them into a shared function first, behaviour unchanged, covered by `tests/test_app_delete.py`); 409 on
    active jobs; start-up sweeper. Routes `GET .../delete-preview`, `POST .../delete`. Tests on a tmp state root:
    files gone, other accounts' records keep their matches with the reference cleared, `deletion_log` has no names,
    sweeper finishes a half-done delete.
-3. **UI**: share dialog, coach read-only state (write controls hidden when `access == 'read'`), delete-my-data
+3. [x] **UI**: share dialog, coach read-only state (write controls hidden when `access == 'read'`), delete-my-data
    dialog with name confirmation. Strings `share.*`, `delete_data.*`. Node tests.
-4. **Verify**: full pytest, node tests, live check (owner shares with a coach account, coach signs in and sees the
+4. [x] **Verify** (2026-12-10: full pytest 3202 passed / 1 skipped, node 614 passed, live check on a scratch state root as described; it ran before the second review round, which tests cover): full pytest, node tests, live check (owner shares with a coach account, coach signs in and sees the
    profile, owner revokes, coach gets an empty library; a guardian deletes a child profile and its files are gone).
    Record results in `.ai/STATE.md`; remove the Active work row after the last merge.
+
+Built as a draft; deviations and open points:
+- Shares: `auth/shares.py`; the coach limit is a proposal constant (`proposals.MAX_COACH_GRANTS_PER_PROFILE`, 5) checked
+  inside the share transaction. A share creates the free account in the same transaction. Sharing twice answers 200
+  `already` and sends no second email; a hit per-email limit keeps the grant (`emailed: false`). The GET (list) route
+  is profile_write too, so a coach cannot see who else holds a grant.
+- Coach access needed no new enforcer code: PR 2's access levels already gave a coach read access and 403 `read_only` on
+  write levels; the new tests drive every write route from `POLICIES` for a coach.
+- Delete: the scope-`all` path of `/api/delete` is split into `_remove_scope_files` and `_forget_match_traces` in `app.py`
+  (behaviour unchanged, `tests/test_app_delete.py` passes) and reused through `auth/deletion.Hooks`. Schema v5 adds
+  `deletion_log.done_at`; the log row is written at the start of the delete and closed at the end, which is what the
+  start-up sweeper (`_sweep_deletions_at_startup`) finds. The delete runs inside the request (a big library on the NAS
+  can take a while; a background job is a follow-up).
+- Deviation from spec 9 ("hard-delete the rows"): an uploaded match keeps a scrubbed tombstone row (file names and the
+  profile link cleared) so PR 2's free-quota rule still holds; legacy rows are removed. The other accounts' match records
+  that named the deleted athlete get `None` (`library/athletes.erase_athlete`), not the athlete's name as free text, which
+  is what the existing `delete_athlete` leaves behind.
+- Deferred: deleting a whole account (consents, sessions, the row), a coach-side "leave this share", the legacy
+  `kestrel-legacy.js` screens are not made read-only (the server refuses writes; the new library, strategy, clips and plan
+  views hide them), and the share email text is a placeholder like the terms text.
+- Verify (item 4) is the coordinator's: full pytest, a live check on a scratch `GB_STATE_DIR`.
+- QA review fixes on PR 3 (tests in `tests/test_auth_coach.py`, `tests/test_auth_deletion.py`, `tests/js/shares.test.mjs`):
+  - The share answer is the same for a new and an existing account (no `created`, no account id; sharing with an account
+    that already owns or guards the profile is now a 200 `already`, not a 400 `owner`); each share counts against the
+    sign-in-link per-address budget (429 `rate`); per-sharer daily caps count revoked grants too
+    (`proposals.MAX_COACH_GRANTS_PER_SHARER_PER_DAY` 5, `MAX_ACCOUNTS_CREATED_PER_SHARER_PER_DAY` 3: proposals; an
+    account the share created is recognised by `accounts.created_at = profile_access.granted_at`, so no schema change);
+    the share email names only the sharer's verified email, never a profile name; a deleted account's address is 400.
+  - Delete never says complete while data remains: an unsafe match id refuses the delete up front (409 `unsafe`); files
+    are matched ignoring case and checked afterwards; the strict cleanup raises on a tag, label or record failure and
+    drops the match row last; a relabel / re-segment child owning a stem refuses it (409), and a job that starts after
+    the soft delete leaves the log open; the sweeper only finishes a log row whose profile is already marked deleted
+    (or gone), and the v5 upgrade closes pre-existing log rows (history, not work).
+  - Smaller: a coach's plan GET generates in memory and writes nothing; `/api/matches/<stem>` shows an unseen athlete as
+    null; videos, outputs and templates are `Cache-Control: private, no-store` (ranges still 206); the delete dialog
+    warns when other match records name the athlete (`references` in the preview) and has a 10-minute timeout, treating
+    a timeout or 404 as "in progress or already gone"; read-only gating also covers rally and stroke labels (admin-only
+    and never on a read-only match), the Pipeline controls on a coach's jobs, and the Players controls (`core/access.js`).
+  - Second review: both daily caps now refuse every share (new, existing, already-a-coach) with the same 429, so a cap
+    says nothing about which addresses have accounts; a deleted account's address answers like any no-op share (200
+    `already`, no grant, no email; the `unavailable` reason is gone); shares are rate-limited per signed-in account in
+    their own bucket (`tokens.allow_share_request`, 20 an hour, rows `share:<account id>` in `link_requests`), no longer
+    in the sign-in per-address bucket, so a tunnel with one visible address cannot lock sign-in out; `/api/jobs` rows
+    carry `access` (`write` or `read`) and the Pipeline gates cancel / pause / resume on it, not on the video list;
+    `delete_data.incomplete` no longer promises a restart fixes it; the delete preview's `references` counts only
+    records the caller can see (the clearing still covers all).
+  - Still not done: the legacy `kestrel-legacy.js` screens are not gated (the server refuses their writes); deleting a
+    whole account; no browser check of the dialogs.
