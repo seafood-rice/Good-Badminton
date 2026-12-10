@@ -136,7 +136,8 @@ def test_b_gets_the_common_404_on_every_route_that_names_a_match_a_profile_or_a_
     # the same names in other spellings: upper case, a video extension, a trailing dot
     for variant in (two['match'].upper(), two['match'] + '.mp4', two['file']):
         for url in (f'/api/output/{variant}/thumb.jpg', f'/api/technique/{variant}', f'/api/matches/{variant}',
-                    f'/api/insights/video/{variant}', f'/api/strategy/{variant}', f'/api/strategy/{variant}.md'):
+                    f'/api/insights/video/{variant}', f'/api/strategy/{variant}', f'/api/strategy/{variant}.md',
+                    f'/api/strategy/{variant}.html'):
             assert b.get(url).status_code == 404, url
 
 

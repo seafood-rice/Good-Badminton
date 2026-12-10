@@ -1,5 +1,5 @@
 // Strategy tab panel for the match details page (spec 2026-10-27 section 8.3): the LLM-written, number-checked match
-// report as collapsible sections, claims with evidence chips, caveats and a footer, plus Regenerate, Export Markdown
+// report as collapsible sections, claims with evidence chips, caveats and a footer, plus Regenerate, Open report (HTML), Save as PDF, Export Markdown
 // and "write from the other side". Everything that comes from the report file (names, claims, plan items) is set as
 // text or as an attribute value, never parsed as HTML. The state logic is in views/strategy_model.js.
 import { t, strokeTypeLabel } from '../core/i18n.js';
@@ -226,6 +226,16 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       !noWrite && showReport && obj(rep.header).both_registered === true ? h('button', {
         type: 'button', class: 'ov-btn small', disabled: busy ? true : null, onclick: () => regenerate({ focus: otherSide(doc.focus) }),
       }, t('strategy.other_side', lang)) : null,
+      // The designed report: one standalone page (both languages, A4 print layout). The PDF button
+      // opens it with ?print=1, which brings up the browser's print dialog (Save as PDF).
+      showReport ? h('a', {
+        class: 'ov-btn small', href: strategyUrl(stem) + '.html?lang=' + encodeURIComponent(lang),
+        target: '_blank', rel: 'noopener',
+      }, t('strategy.export_html', lang)) : null,
+      showReport ? h('a', {
+        class: 'ov-btn small', href: strategyUrl(stem) + '.html?print=1&lang=' + encodeURIComponent(lang),
+        target: '_blank', rel: 'noopener',
+      }, t('strategy.export_pdf', lang)) : null,
       showReport ? h('a', {
         class: 'ov-btn small', href: strategyUrl(stem) + '.md?lang=' + encodeURIComponent(lang), download: true,
       }, t('strategy.export', lang)) : null,

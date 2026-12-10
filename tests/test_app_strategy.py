@@ -260,10 +260,39 @@ def test_markdown_download_non_ascii_stem(env):
     assert "filename*=UTF-8''" in res.headers['Content-Disposition']
 
 
+def test_html_export(env):
+    c, _, outputs, *_ = env
+    assert c.get('/api/strategy/clip.html').status_code == 404
+    _write_report(outputs / 'clip')
+    res = c.get('/api/strategy/clip.html?lang=zh')
+    assert res.status_code == 200
+    assert res.headers['Content-Type'] == 'text/html; charset=utf-8'
+    assert res.headers['Content-Disposition'] == 'inline; filename="clip-strategy-report.html"'
+    assert res.headers['Cache-Control'] == 'no-store'
+    page = res.get_data(as_text=True)
+    assert page.startswith('<!DOCTYPE html>') and 'data-lang="zh"' in page
+    assert 'data-print="0"' in page and 'data-file="clip-strategy-report.html"' in page
+    down = c.get('/api/strategy/clip.html?download=1&lang=fr')
+    assert down.headers['Content-Disposition'] == 'attachment; filename="clip-strategy-report.html"'
+    assert 'data-lang="en"' in down.get_data(as_text=True)
+    assert 'data-print="1"' in c.get('/api/strategy/clip.html?print=1').get_data(as_text=True)
+
+
+def test_html_export_non_ascii_stem(env):
+    c, _, outputs, *_ = env
+    d = outputs / '比赛'
+    d.mkdir()
+    _write_report(d)
+    res = c.get('/api/strategy/比赛.html')
+    assert res.status_code == 200
+    assert "filename*=UTF-8''" in res.headers['Content-Disposition']
+
+
 def test_unsafe_stem_404(env):
     c, *_ = env
     assert c.get('/api/strategy/ghost').status_code == 404
     assert c.get('/api/strategy/ghost.md').status_code == 404
+    assert c.get('/api/strategy/ghost.html').status_code == 404
     assert c.post('/api/strategy/ghost/regenerate', json={}).status_code == 404
     assert c.get('/api/strategy/..%2Fx').status_code == 404
 
