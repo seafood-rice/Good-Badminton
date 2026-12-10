@@ -31,7 +31,7 @@ class Target:
 
     ``kind``: 'match' | 'profile' | 'job'. ``source``: 'url' (route argument), 'json' (body field),
     'form' (multipart field). ``key``: the argument or field name. ``suffixes``: extra endings the route
-    accepts after the id and the enforcer strips (the strategy report's ``.md`` export)."""
+    accepts after the id and the enforcer strips (the strategy report's ``.md`` / ``.html`` exports)."""
     kind: str
     source: str
     key: str
@@ -176,7 +176,7 @@ POLICIES = {
     'stroke_labels.get_labels': _STEM_READ,
     'stroke_labels.put_labels': _p(MATCH_WRITE, url_match('stem'), admin=True),
     # strategy report
-    'strategy.get_strategy': _p(MATCH_READ, url_match('stem', suffixes=('.md',))),
+    'strategy.get_strategy': _p(MATCH_READ, url_match('stem', suffixes=('.md', '.html'))),
     'strategy.regenerate': _STEM_WRITE,
     # profiles (PR 2): the account's own list and create; assigning a match to a profile needs both
     'profiles.list_profiles': _p(SIGNED_IN),

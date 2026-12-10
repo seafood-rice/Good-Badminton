@@ -1,7 +1,8 @@
 """Match strategy report routes for the Kestrel UI.
 
 A Flask Blueprint over ``badminton_analysis.strategy``: the stored report plus its
-job state, a regenerate action and a Markdown export. It owns no state: ``app.py``
+job state, a regenerate action and the Markdown and HTML exports (``<stem>.md`` /
+``<stem>.html``; the HTML one prints to A4 PDF from the browser). It owns no state: ``app.py``
 passes in getters resolved on every request, so a test that re-points ``OUTPUTS`` /
 ``ATHLETES_PATH`` is honoured, and it queues work through the ``queue`` callable
 (``app.queue_strategy_job``).
@@ -17,6 +18,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from badminton_analysis.library import athletes as libathletes
 from badminton_analysis.strategy import config as strategy_config
+from badminton_analysis.strategy import export_html as strategy_export
 from badminton_analysis.strategy import report as strategy_report
 
 _UNKNOWN_VIDEO = {'error': '未知的视频 / unknown video'}
@@ -86,6 +88,8 @@ def register(app, *, outputs, athletes_path, athletes_lock, jobs, queue, safe_st
     def get_strategy(stem):
         if stem.endswith('.md'):
             return _markdown(stem[:-3])
+        if stem.endswith('.html'):
+            return _html(stem[:-5])
         out = _out_dir(stem)
         if out is None:
             return jsonify(_UNKNOWN_VIDEO), 404
@@ -128,6 +132,33 @@ def register(app, *, outputs, athletes_path, athletes_lock, jobs, queue, safe_st
         return jsonify({'ok': True, 'job_id': job_id, 'queued': bool(queued),
                         'position': place})
 
+    def _disposition(name, kind):
+        if name.isascii() and '"' not in name:
+            return f'{kind}; filename="{name}"'
+        # A non-ASCII stem cannot sit in a plain header value (RFC 5987).
+        ascii_name = ''.join(c if c.isascii() and c != '"' else '_' for c in name)
+        return f'{kind}; filename="{ascii_name}"; ' + f"filename*=UTF-8''{quote(name)}"
+
+    def _html(stem):
+        """The report as a standalone page: ``?lang=en|zh`` shown first, ``?download=1`` saves it,
+        ``?print=1`` opens the print dialog (Save as PDF) once the page is ready."""
+        out = _out_dir(stem)
+        if out is None:
+            return jsonify(_UNKNOWN_VIDEO), 404
+        doc = strategy_report.read_report(out)
+        if doc is None:
+            return jsonify(_NO_REPORT), 404
+        lang = request.args.get('lang', 'en')
+        lang = lang if lang in _LANGS else 'en'
+        name = f'{stem}-strategy-report.html'
+        page = strategy_export.render_html(doc, lang, file_name=name,
+                                           auto_print=request.args.get('print') == '1')
+        kind = 'attachment' if request.args.get('download') == '1' else 'inline'
+        return Response(page, mimetype='text/html', headers={
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Disposition': _disposition(name, kind),
+            'Cache-Control': 'no-store'})
+
     def _markdown(stem):
         out = _out_dir(stem)
         if out is None:
@@ -139,15 +170,8 @@ def register(app, *, outputs, athletes_path, athletes_lock, jobs, queue, safe_st
         lang = lang if lang in _LANGS else 'en'
         text = strategy_report.render_markdown(doc, lang)
         name = f'{stem}-strategy-{lang}.md'
-        if name.isascii() and '"' not in name:
-            disposition = f'attachment; filename="{name}"'
-        else:
-            # A non-ASCII stem cannot sit in a plain header value (RFC 5987).
-            ascii_name = ''.join(c if c.isascii() and c != '"' else '_' for c in name)
-            disposition = (f'attachment; filename="{ascii_name}"; '
-                           f"filename*=UTF-8''{quote(name)}")
         return Response(text, mimetype='text/markdown', headers={
             'Content-Type': 'text/markdown; charset=utf-8',
-            'Content-Disposition': disposition})
+            'Content-Disposition': _disposition(name, 'attachment')})
 
     app.register_blueprint(bp)

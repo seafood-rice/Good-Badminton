@@ -74,6 +74,12 @@ test('ready payload renders the five sections, caveats, footer and renders claim
     assert.equal(everything(p.el).some((e) => e.tagName === 'SCRIPT' || e.tagName === 'B'), false);
     const a = everything(p.el).find((e) => e.tagName === 'A' && e.hasAttribute('download'));
     assert.equal(a.getAttribute('href'), '/api/strategy/s%20t.md?lang=en');
+    const links = everything(p.el).filter((e) => e.tagName === 'A' && e.getAttribute('target') === '_blank')
+      .map((e) => [e.getAttribute('href'), e.textContent]);
+    assert.deepEqual(links, [
+      ['/api/strategy/s%20t.html?lang=en', t('strategy.export_html', 'en')],
+      ['/api/strategy/s%20t.html?print=1&lang=en', t('strategy.export_pdf', 'en')],
+    ]);
     assert.equal(buttonWithText(p.el, t('strategy.other_side', 'en')), null, 'only with both sides registered');
     p.destroy();
   } finally { removeEnv(); }
