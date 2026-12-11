@@ -423,7 +423,7 @@ def test_markdown_tables_escape_pipes_in_cells():
     assert "| a\\|b" in en and "r\\|1" in en and "x\\|y" in en
     for line in en.splitlines():
         if line.startswith("| ") and "a\\|b" in line:
-            assert line.replace("\\|", "").count("|") == 7      # 6 columns
+            assert line.replace("\\|", "").count("|") == 8      # 7 columns
 
 
 def test_generate_stores_tables_and_missing_tables_render_nothing(run, stub):
@@ -490,3 +490,28 @@ def test_fallback_uses_depth_facts_for_shot_selection_and_scouting():
     shot = sections["your_game"]["shot_selection"]["claims"]
     assert shot[0]["evidence"] == ["you.depth.lift_clear_rear_share"] and "30%" in shot[0]["text"]
     assert sections["scouting"]["claims"][0]["evidence"] == ["opponent.depth.rear_share"]
+
+
+def test_markdown_eff_rate_column_and_note():
+    from badminton_analysis.strategy.report import render_markdown
+    doc = {"by_lang": {"en": {"header": {}, "caveats": {"items": []}}}, "facts": [],
+           "tables": {"effectiveness": {"you": {
+               "smash": {"effective": 5, "neutral": 9, "ineffective": 0, "unknown": 18, "n": 32},
+               "lift": {"effective": 0, "neutral": 0, "ineffective": 0, "unknown": 6, "n": 6},
+               "drop": {"effective": 1}}}}}
+    md = render_markdown(doc, "en")
+    rows = {l.split("|")[1].strip().split(" ")[0]: l for l in md.splitlines() if l.startswith("| ")}
+    assert rows["smash"].rstrip().endswith("| 36% |")
+    assert rows["lift"].rstrip().endswith("| – |") and rows["drop"].rstrip().endswith("| – |")
+    assert "unknown left out" in md
+
+
+def test_fallback_eff_sentence_uses_judged_rate():
+    from badminton_analysis.strategy.report import _sentence
+    f = {"id": "you.eff.smash", "unit": "count", "status": "ok",
+         "value": {"effective": 5, "neutral": 9, "ineffective": 0, "unknown": 18, "judged": 14,
+                   "effective_rate": 0.357}}
+    assert "effective in 36% of 14 judged attempts, 18 more could not be judged" in _sentence(f, "en")
+    assert "可判断的 14 次中有效率 36%" in _sentence(f, "zh")
+    f["value"] = {"effective": 0, "unknown": 6, "judged": 0, "effective_rate": None}
+    assert "no outcome could be judged" in _sentence(f, "en")

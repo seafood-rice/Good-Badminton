@@ -289,3 +289,80 @@ def test_user_message_keeps_tables_out_and_prompt_names_the_tally():
     for lang in ("en", "zh"):
         text = system_prompt(lang, "singles")
         assert "eff." in text and "openings." in text
+
+
+# The live report (2026 Alpha open, Cyrus): smash effective 5, neutral 9, unknown 18 of 32 was
+# sold as "effective in 5 out of 32 attempts ... a reliable attacking option".
+SMASH = fact("you.eff.smash", {"effective": 5, "neutral": 9, "ineffective": 0, "unknown": 18,
+                               "judged": 14, "effective_rate": 0.357}, "count")
+CLEAR = fact("you.eff.clear", {"effective": 6, "neutral": 2, "ineffective": 0, "unknown": 1,
+                               "judged": 8, "effective_rate": 0.75}, "count")
+FEW = fact("you.eff.drop", {"effective": 2, "neutral": 0, "ineffective": 0, "unknown": 9,
+                            "judged": 2, "effective_rate": 1.0}, "count", "insufficient")
+EFF_PACK = _facts_pack(SMASH, CLEAR, FEW)
+
+
+def test_count_out_of_all_attempts_is_rejected():
+    errors = check(with_summary("Your smash was effective in 5 out of 32 attempts.",
+                                "you.eff.smash"), pack=EFF_PACK)
+    assert "number 32 in summary[0] not in cited facts" in errors["summary"]
+    assert check(with_summary("Your smash was effective in 36% of the 14 judged attempts.",
+                              "you.eff.smash"), pack=EFF_PACK) == {}
+
+
+def test_low_rate_stroke_cannot_be_praised():
+    for text in ("Your smash is a reliable attacking option.", "Smash is your weapon.",
+                 "你的扣杀是可靠的进攻手段。"):
+        errors = check(with_summary(text, "you.eff.smash"), pack=EFF_PACK)
+        assert any("does not support" in e for e in errors["summary"]), text
+    doc = good_doc()
+    doc["game_plan"]["items"][0] = {"do": "Use net rushes to finish points.",
+                                    "why": "They are a decisive weapon.", "cue": "Pounce.",
+                                    "evidence": ["you.eff.smash"]}
+    assert "game_plan" in check(doc, pack=EFF_PACK)
+    # Mixed wording is fine; so is praise of a stroke that cleared the bar.
+    assert check(with_summary("Smash outcomes were mixed: 36% of judged attempts effective.",
+                              "you.eff.smash"), pack=EFF_PACK) == {}
+    assert check(with_summary("Your clear is reliable: 75% effective.", "you.eff.clear"),
+                 pack=EFF_PACK) == {}
+    errors = check(with_summary("Your drop is reliable.", "you.eff.drop"), pack=EFF_PACK)
+    assert "summary" in errors
+
+
+def test_low_rate_stroke_is_not_a_strength_but_may_be_a_weakness():
+    doc = good_doc()
+    doc["your_game"]["strengths"]["claims"][0] = claim("Your smash pressure.", "you.eff.smash")
+    errors = check(doc, pack=EFF_PACK)
+    assert any("is not a strength" in e for e in errors["your_game"])
+    doc = good_doc()
+    doc["your_game"]["weaknesses"]["claims"][0] = claim(
+        "Your smash was not consistent: 36% of judged attempts effective.", "you.eff.smash")
+    assert check(doc, pack=EFF_PACK) == {}
+    doc = good_doc()
+    doc["your_game"]["strengths"]["claims"][0] = claim("Your clear: 75% effective.", "you.eff.clear")
+    assert check(doc, pack=EFF_PACK) == {}
+
+
+def test_praise_check_ignores_negated_and_improvement_wording():
+    for text in ("Aim for a more consistent smash.", "Your smash was not reliable.",
+                 "The opponent's strong defence held up.", "Strength training will help your smash.",
+                 "杀球效果不稳定。", "提高杀球的稳定性。", "杀球未能成功压制。", "对手占据优势。",
+                 "杀球不可靠。"):
+        assert check(with_summary(text, "you.eff.smash"), pack=EFF_PACK) == {}, text
+    doc = good_doc()
+    doc["game_plan"]["items"][0] = {"do": "Make your smash more consistent.", "why": "Mixed.",
+                                    "cue": "Hit down.", "evidence": ["you.eff.smash"]}
+    assert check(doc, pack=EFF_PACK) == {}
+
+
+def test_praise_of_a_strong_stroke_beside_a_weak_one_passes():
+    assert check(with_summary("Your clear is reliable; your smash was mixed.",
+                              "you.eff.clear", "you.eff.smash"), pack=EFF_PACK) == {}
+
+
+def test_doubles_eff_praise_blocked():
+    team = fact("team.you.eff.smash", {"effective": 3, "neutral": 7, "ineffective": 0,
+                                       "unknown": 2, "judged": 10, "effective_rate": 0.3}, "count")
+    errors = check(with_summary("Your smash is reliable.", "team.you.eff.smash"),
+                   pack=_facts_pack(team))
+    assert any("does not support" in e for e in errors["summary"])

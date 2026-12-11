@@ -347,10 +347,12 @@ def test_tactics_facts_singles(tmp_path, no_weights):
     assert f["match.shots_per_rally"]["value"] == 3.0
     assert f["match.owner_labelled_share"]["value"] == 1.0
     smash = f["you.eff.smash"]
-    assert smash["status"] == "ok" and smash["value"]["n"] == 6
-    assert set(smash["value"]) == {"effective", "neutral", "ineffective", "unknown", "n"}
-    assert smash["value"]["effective"] == 6
-    assert f["opponent.eff.lift"]["value"]["n"] == 6
+    assert smash["status"] == "ok" and smash["value"]["judged"] == 6
+    # No total attempt count: the model must quote the rate over judged attempts.
+    assert set(smash["value"]) == {"effective", "neutral", "ineffective", "unknown", "judged",
+                                   "effective_rate"}
+    assert smash["value"]["effective"] == 6 and smash["value"]["effective_rate"] == 1.0
+    assert f["opponent.eff.lift"]["value"]["judged"] == 6
     assert f["match.openings.complete"]["value"] == 6
     assert f["match.openings.complete"]["defs"] == [3]
     assert f["match.openings.complete"]["status"] == "ok"
@@ -374,7 +376,7 @@ def test_tactics_insufficient_rules(tmp_path, no_weights):
     f = fact_map(pack)
     smash = f["you.eff.smash"]
     assert smash["status"] == "insufficient" and smash["reason"] == "few_attempts"
-    assert smash["value"]["n"] == 2
+    assert smash["value"]["judged"] == 2
     for fid in ("match.openings.complete", "match.openings.total", "you.openings.won",
                 "opponent.openings.won", "you.opening_win_point"):
         assert f[fid]["status"] == "insufficient" and f[fid]["reason"] == "few_openings"
@@ -397,6 +399,8 @@ def test_tactics_nothing_usable_never_raises(tmp_path, no_weights):
     assert f["match.openings.complete"]["status"] == "insufficient"
     assert f["you.eff.smash"]["status"] == "insufficient"
     assert f["you.eff.smash"]["value"]["unknown"] == 3
+    assert f["you.eff.smash"]["value"]["judged"] == 0
+    assert f["you.eff.smash"]["value"]["effective_rate"] is None
     assert pack["tables"]["openings"]["rows"] == []
     assert f["match.owner_labelled_share"]["value"] == 0.0
     assert "owner_labelled" not in codes(pack) and "openings_incomplete" in codes(pack)
@@ -612,3 +616,13 @@ def test_depth_group_failure_does_not_break_the_rest(tmp_path, no_weights, monke
     monkeypatch.setattr(shots, "depth_stats", boom)
     f = fact_map(build_facts(tactic_run(tmp_path), SINGLES_RECORD, STORE))
     assert "you.depth.n" not in f and f["you.eff.smash"]["status"] == "ok"
+
+
+def test_eff_fact_few_judged(monkeypatch):
+    from badminton_analysis.strategy import facts as facts_mod
+    from badminton_analysis.strategy import shots as shots_mod
+    monkeypatch.setattr(shots_mod, "effectiveness", lambda table, side: {
+        "smash": {"effective": 2, "neutral": 1, "ineffective": 0, "unknown": 7, "n": 10}})
+    out, _ = facts_mod._eff_facts({}, {"lower": "you"}, lambda p: p)
+    assert out[0]["status"] == "insufficient" and out[0]["reason"] == "few_judged"
+    assert out[0]["value"]["judged"] == 3 and "n" not in out[0]["value"]

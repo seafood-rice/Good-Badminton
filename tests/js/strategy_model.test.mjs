@@ -109,6 +109,10 @@ test('tacticsView shapes the effectiveness and opening tables and their empty st
     },
   });
   assert.deepEqual(v.eff.you.map((r) => [r.stroke, r.n, r.few]), [['smash', 6, false], ['lift', 2, true], ['bad', 0, true]]);
+  // Rate over judged attempts only: unknown is left out, none judged gives null.
+  assert.deepEqual(v.eff.you.map((r) => r.rate), [4 / 6, 0.5, null]);
+  const u = tacticsView({ tables: { effectiveness: { you: { smash: { effective: 5, neutral: 9, ineffective: 0, unknown: 18, n: 32 } } } } });
+  assert.equal(u.eff.you[0].rate, 5 / 14);
   assert.deepEqual(v.eff.opponent, []);
   assert.equal(v.openings.complete, 6);
   assert.equal(v.openings.insufficient, false);
