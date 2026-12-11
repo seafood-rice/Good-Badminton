@@ -115,9 +115,12 @@ function effRows(cells) {
   for (const [stroke, c] of Object.entries(obj(cells))) {
     const o = obj(c);
     const n = count(o.n);
+    const judged = Math.max(n - count(o.unknown), 0);
     out.push({
       stroke, effective: count(o.effective), neutral: count(o.neutral), ineffective: count(o.ineffective),
       unknown: count(o.unknown), n, few: n < MIN_ATTEMPTS,
+      // Effective share of the attempts whose outcome could be judged (unknown left out); null when none was.
+      rate: judged ? count(o.effective) / judged : null,
     });
   }
   return out.sort((a, b) => b.n - a.n || (a.stroke < b.stroke ? -1 : 1));

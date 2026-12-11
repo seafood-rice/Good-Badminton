@@ -24,6 +24,7 @@ import math
 import re
 from pathlib import Path
 
+from .shots import judged_rate, pct as _rate_pct
 from .report import _caveat_text, _fmt_result, _num, _word
 
 _LANGS = ("en", "zh")
@@ -109,8 +110,11 @@ _T = {
     "k.omid": ("Mid-zone time", "中场时间"), "net": ("NET", "球网"),
     "zone.front": ("front", "前场"), "zone.mid": ("mid", "中场"), "zone.rear": ("rear", "后场"),
     "lcr": ("Left / centre / right", "左 / 中 / 右"), "fmr": ("Front / mid / rear", "前 / 中 / 后"),
-    "eff_cols": (("Stroke", "Eff.", "Neu.", "Ineff.", "Unkn.", "Tries"),
-                 ("击球", "有效", "中性", "无效", "未知", "次数")),
+    "eff_cols": (("Stroke", "Eff.", "Neu.", "Ineff.", "Unkn.", "Tries", "Rate"),
+                 ("击球", "有效", "中性", "无效", "未知", "次数", "有效率")),
+    "eff_rate": ("Rate = effective share of the attempts whose outcome could be judged (unknown "
+                 "left out). Effective = rally won within two shots or a forced reply, not a winner.",
+                 "有效率 = 可判断结果的次数中有效的比例（不含未知）。有效 = 两拍内赢得回合或迫使对手被动回球，并非直接得分。"),
     "eff_few": ("fewer than 5 attempts", "少于 5 次"),
     "open_few": ("Fewer than 5 complete openings: shown for reference only.",
                  "完整开局少于 5 个：仅供参考。"),
@@ -693,6 +697,8 @@ class _Doc:
                 c = _obj(cells[stroke])
                 vals = "".join(f'<td class="r">{_num(c[k]) if _isnum(c.get(k)) else "–"}</td>'
                                for k in ("effective", "neutral", "ineffective", "unknown", "n"))
+                _, rate = judged_rate(c)
+                vals += f'<td class="r">{"–" if rate is None else _rate_pct(rate)}</td>'
                 few = _isnum(c.get("n")) and c["n"] < 5
                 any_few = any_few or few
                 mark = '<span class="few" style="color:var(--mid);">*</span>' if few else ""
@@ -703,9 +709,10 @@ class _Doc:
                          f'<table class="mono" style="font-size:9.5px;"><thead><tr style="color:var(--ink3);'
                          f'text-align:left;">{head}</tr></thead><tbody>{rows}</tbody></table></div>')
         blocks = [f'<div class="grid2">{"".join(cards)}</div>' if len(cards) == 2 else "".join(cards)]
-        if any_few:
+        if cards:
+            few = (f'<span style="color:var(--mid);">*</span> {_both("eff_few")} · ' if any_few else "")
             blocks.append(f'<div class="mono" style="font-size:9px;color:var(--ink3);margin:-8px 0 12px;">'
-                          f'<span style="color:var(--mid);">*</span> {_both("eff_few")}</div>')
+                          f'{few}{_both("eff_rate")}</div>')
         # No opening fully detected: nothing to show (the caveats say why).
         if _isnum(op.get("total")) and op["total"] > 0 and _isnum(op.get("complete")) and op["complete"] > 0:
             won = _obj(op.get("won_by"))

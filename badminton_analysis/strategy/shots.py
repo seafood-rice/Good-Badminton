@@ -7,6 +7,7 @@ a missing or malformed file; a gap shows up as ``None`` values or empty lists. S
 facts pack (Task 8) turns the numbers into cite-able facts.
 """
 import json
+import math
 import os
 import statistics
 from collections import Counter
@@ -27,6 +28,7 @@ EDGE_M = 0.25           # position check: "on the outline or the net" distance
 EDGE_SHARE = 0.4        # position check fails when more in-play frames than this are on the edge
 POS_WINDOW = 8          # frames either side of a hit when looking up a position
 MIN_ATTEMPTS = 5        # fewer attempts of a stroke is never a strength / weakness
+STRONG_RATE = 0.5       # a stroke is praised only when at least half its judged attempts were effective
 MIN_OPENINGS = 5        # fewer complete openings = no opening claims
 MIN_HAND = 20           # fewer shots with a known forehand/backhand = no hand claim
 MIN_DEPTH = 20          # fewer landings = no depth claim
@@ -493,6 +495,24 @@ def effectiveness(table, side):
             cell[cls] += 1
             cell["n"] += 1
     return out
+
+
+def judged_rate(cell):
+    """``(judged, effective_rate)`` of an effectiveness cell: attempts whose outcome could be judged
+    (``n - unknown``) and the effective share of those (None when none was judged). An unknown
+    outcome is left out of the rate: it is neither a success nor a failure."""
+    n, unknown, eff = (cell.get(k) if isinstance(cell, dict) else None
+                       for k in ("n", "unknown", "effective"))
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+               for v in (n, unknown, eff)):
+        return None, None
+    judged = max(int(n - unknown), 0)
+    return judged, (round(min(max(eff, 0), judged) / judged, 3) if judged else None)
+
+
+def pct(rate):
+    """A rate (0..1) as a whole percent, halves rounded up (the same rule as the app's Math.round)."""
+    return f"{int(rate * 100 + 0.5)}%"
 
 
 # ------------------------------------------------------------------ forehand / backhand

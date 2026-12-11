@@ -12,6 +12,10 @@ Rules, per claim ``{"text", "evidence"}``:
   a cited fact: equal within half a unit of its last decimal place, a ``%`` token also matches
   100 x a fact, and a share fact matches 100 x its value. Integers 1-3 without ``%`` and digits
   glued to an identifier (``P4``, ``seq2``) are exempt.
+- praise: a claim whose cited effectiveness facts (``<p>.eff.<stroke>``) are all weak (not ``ok``,
+  or fewer than half of the judged attempts effective) may not call the stroke reliable, decisive,
+  a weapon or a strength, and a ``your_game.strengths`` claim may not rest on such facts alone.
+  Weaknesses are exempt.
 
 Errors under the key ``_root`` (an unknown top-level key) are not about a section: the caller
 may drop the extra key instead of falling back.
@@ -22,6 +26,7 @@ import string
 import unicodedata
 
 from .facts import fact_map
+from .shots import STRONG_RATE
 from .prompts import (CLAIM_BOUNDS, LLM_SECTIONS, PLAN_BOUNDS, YOUR_GAME_BOUNDS,
                       your_game_keys)
 
@@ -37,6 +42,25 @@ _EN_WORDS = re.compile(
     r"\b(?:four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen"
     r"|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
     r"|hundred|thousand|million)\b", re.I)
+
+# The words the prompt reserves for a stroke that cleared the bar, not negated ("not reliable",
+# "不可靠" are honest). Broad words (consistent, strong, 稳定, 优势) are left out on purpose: they
+# appear in improvement and opponent wording ("make your smash more consistent", "效果不稳定").
+_PRAISE = re.compile(
+    r"(?<!not )(?<!n't )(?<!never )\b(?:reliable|reliably|decisive|weapons?|lethal|deadly"
+    r"|(?:a |your |main |key |biggest |real )strength)\b"
+    r"|(?<![不未没非])(?:可靠|利器|武器|决定性|杀伤力)", re.I)
+
+
+def _weak_eff(fact):
+    """True for an effectiveness fact that does not support praise."""
+    if ".eff." not in str(fact.get("id")):
+        return False
+    value = fact.get("value")
+    rate = value.get("effective_rate") if isinstance(value, dict) else None
+    ok = (fact.get("status") == "ok" and isinstance(rate, (int, float))
+          and not isinstance(rate, bool) and rate >= STRONG_RATE)
+    return not ok
 
 
 def _leaves(value, out):
@@ -108,7 +132,7 @@ def _held(tok, facts):
     return False
 
 
-def _claim(item, label, fmap, errors, extra_text=()):
+def _claim(item, label, fmap, errors, extra_text=(), praise_ok=False):
     """Validate one ``{"text", "evidence"}``-like dict; ``extra_text`` are its other strings."""
     keys = {"text", "evidence"} if not extra_text else {"do", "why", "cue", "evidence"}
     if not isinstance(item, dict):
@@ -148,6 +172,19 @@ def _claim(item, label, fmap, errors, extra_text=()):
     for tok in tokens:
         if not _held(tok, cited):
             errors.append(f"number {tok} in {label} not in cited facts")
+    effs = [f for f in cited if ".eff." in str(f.get("id"))]
+    # Only when every cited stroke fact is weak: a claim may praise a stroke that cleared the bar
+    # and mention a weak one beside it ("your clear is reliable; your smash was mixed").
+    weak = [f["id"] for f in effs] if effs and all(_weak_eff(f) for f in effs) else []
+    if weak and not praise_ok:
+        if label.startswith("your_game.strengths"):
+            errors.append(f"{label}: {', '.join(weak)} is not a strength (fewer than half of its "
+                          "judged attempts were effective, or too few were judged); base this "
+                          "strength on another fact instead, such as recovery, movement, shot mix "
+                          "or tempo, and mention mixed stroke outcomes under weaknesses")
+        elif _PRAISE.search(text):
+            errors.append(f"{label}: praises a stroke that {', '.join(weak)} does not support; "
+                          "say its outcomes were mixed and give the effective rate of judged attempts")
 
 
 def _claims(block, section, key, bounds, fmap, errors):
@@ -163,7 +200,7 @@ def _claims(block, section, key, bounds, fmap, errors):
     if not lo <= len(claims) <= hi:
         errors.append(f"{label}: {len(claims)} claims, need {lo} to {hi}")
     for i, c in enumerate(claims):
-        _claim(c, f"{label}[{i}]", fmap, errors)
+        _claim(c, f"{label}[{i}]", fmap, errors, praise_ok=label == "your_game.weaknesses")
 
 
 def _your_game(block, fmap, fmt, errors):

@@ -864,9 +864,18 @@ def _eff_facts(table, who_of, prefix_of):
         eff[p] = cells
         for stroke in sorted(cells):
             cell = cells[stroke]
-            few = cell["n"] < shots_mod.MIN_ATTEMPTS
-            out.append(_fact(f"{prefix_of(p)}.eff.{stroke}", dict(cell), p, "count",
-                             "insufficient" if few else "ok", "few_attempts" if few else None))
+            judged, rate = shots_mod.judged_rate(cell)
+            # The total attempt count is left out on purpose: "effective in 5 of 32" reads as a
+            # success rate while most of the 32 may be unknown. The rate is over judged attempts.
+            value = {k: cell[k] for k in ("effective", "neutral", "ineffective", "unknown")}
+            value |= {"judged": judged, "effective_rate": rate}
+            if cell["n"] < shots_mod.MIN_ATTEMPTS:
+                status, reason = "insufficient", "few_attempts"
+            elif judged < shots_mod.MIN_ATTEMPTS:
+                status, reason = "insufficient", "few_judged"
+            else:
+                status, reason = "ok", None
+            out.append(_fact(f"{prefix_of(p)}.eff.{stroke}", value, p, "count", status, reason))
     return out, eff
 
 

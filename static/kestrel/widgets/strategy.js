@@ -147,7 +147,7 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
   const whoName = (w) => (w === 'neutral' ? t('strategy.tactics.neutral', lang) : w ? t('strategy.who.' + w, lang) : '—');
 
   function effTable(who, rows) {
-    const cols = ['stroke', 'effective', 'neutral', 'ineffective', 'unknown', 'n'];
+    const cols = ['stroke', 'effective', 'neutral', 'ineffective', 'unknown', 'n', 'rate'];
     return h('div', { class: 'ws-strat-tablebox', 'data-who': who }, [
       h('div', { class: 'k-label' }, t('strategy.who.' + who, lang)),
       h('table', { class: 'table ws-strat-table' }, [
@@ -157,6 +157,7 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
           h('td', { class: 'mono' }, String(r.effective)), h('td', { class: 'mono' }, String(r.neutral)),
           h('td', { class: 'mono' }, String(r.ineffective)), h('td', { class: 'mono' }, String(r.unknown)),
           h('td', { class: 'mono' }, String(r.n)),
+          h('td', { class: 'mono' }, r.rate == null ? '–' : Math.round(r.rate * 100) + '%'),
         ]))),
       ]),
     ]);
@@ -190,6 +191,7 @@ export function strategyPanel({ stem, lang, api = defaultApi, timers = defaultTi
       h('div', { class: 'ws-strat-body' }, [
         h('div', { class: 'k-label' }, t('strategy.tactics.eff', lang)),
         effBoxes.length ? effBoxes : h('div', { class: 'mv-hint' }, t('strategy.tactics.no_eff', lang)),
+        effBoxes.length ? h('div', { class: 'mv-hint' }, t('strategy.tactics.rate_note', lang)) : null,
         h('div', { class: 'k-label' }, t('strategy.tactics.openings', lang)),
         openingsBlock(view.openings),
       ]),

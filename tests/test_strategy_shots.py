@@ -636,3 +636,14 @@ def test_net_landing_for_far_receiver_counts_for_the_near_hitter(tmp_path):
     (out / "strokes.json").write_text(json.dumps(doc))
     st = S.depth_stats(build_shots(out), L)
     assert (st["n"], st["front"], st["drop_net_front"]) == (1, 1, 1)
+
+
+def test_judged_rate_edge_cases():
+    from badminton_analysis.strategy.shots import judged_rate, pct
+    assert judged_rate({"effective": 5, "unknown": 18, "n": 32}) == (14, 0.357)
+    assert judged_rate({"effective": 0, "unknown": 6, "n": 6}) == (0, None)
+    assert judged_rate({"effective": 1, "unknown": 9, "n": 3}) == (0, None)
+    assert judged_rate({"effective": 1, "n": 3}) == (None, None)
+    for bad in (float("nan"), float("inf")):
+        assert judged_rate({"effective": 1, "unknown": bad, "n": 3}) == (None, None)
+    assert pct(0.125) == "13%" and pct(0.357) == "36%"

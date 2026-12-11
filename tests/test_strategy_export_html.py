@@ -283,3 +283,17 @@ def test_non_finite_fact_left_out():
     text = "".join(parse(page).text).lower()
     assert "nan" not in text and "inf" not in text
     assert ">Short rallies<" not in page and ">Tempo<" not in page
+
+
+def test_effectiveness_rate_column_over_judged_attempts():
+    doc = sample_doc()
+    doc["tables"] = {"effectiveness": {"you": {"smash": {"effective": 5, "neutral": 9, "ineffective": 0,
+                                                         "unknown": 18, "n": 32},
+                                               "lift": {"effective": 0, "unknown": 6, "n": 6}}}}
+    eff = render_html(doc, "en")
+    eff = eff[eff.index("Stroke effectiveness"):]
+    smash = eff[eff.index(">smash<"):eff.index(">smash<") + 500]
+    assert re.findall(r'<td class="r">([^<]+)</td>', smash)[:6] == ["5", "9", "0", "18", "32", "36%"]
+    lift = eff[eff.index(">lift<"):eff.index(">lift<") + 500]
+    assert re.findall(r'<td class="r">([^<]+)</td>', lift)[5] == "–"
+    assert "unknown left out" in eff

@@ -25,6 +25,7 @@ import tempfile
 import time
 
 from . import SCHEMA_VERSION
+from . import shots as shots_mod
 from .facts import build_facts, current_inputs, fact_map
 from .llm import LLMClient, LLMError
 from .prompts import (CLAIM_BOUNDS, LLM_SECTIONS, PLAN_BOUNDS, YOUR_GAME_BOUNDS, report_schema,
@@ -237,8 +238,8 @@ def _template(fid):
     m = _SIDE_ID.match(fid)
     if m and m.group(2).startswith("eff.") and len(m.group(2)) > 4:
         stroke = m.group(2)[4:]
-        return ("{W} " + stroke.replace("_", " ") + " attempts and how they turned out: {v}.",
-                "{W}" + _word(stroke, "zh") + "的结果：{v}。", {"who": m.group(1)})
+        return ("{W} " + stroke.replace("_", " ") + ": {v}.",
+                "{W}" + _word(stroke, "zh") + "：{v}。", {"who": m.group(1), "eff": True})
     if m and m.group(2) in _SIDE:
         return _SIDE[m.group(2)] + ({"who": m.group(1)},)
     return None
@@ -253,11 +254,27 @@ def _sentence(fact, lang):
     text = (zh if lang == "zh" else en)
     who = params.get("who")
     words = (_TEAM if params.get("team") else _WHO).get(who, ("", ""))
-    value = _fmt_value(fact.get("value"), fact.get("unit"), lang)
+    value = (_fmt_eff(fact.get("value"), lang) if params.get("eff")
+             else _fmt_value(fact.get("value"), fact.get("unit"), lang))
     if fact.get("unit") in _UNIT and isinstance(fact.get("value"), (int, float)):
         value += _UNIT[fact["unit"]]
     return text.format(W=words[1] if lang == "zh" else words[0], P=params.get("P", ""),
                        v=value)
+
+
+def _fmt_eff(value, lang):
+    """An effectiveness fact as the effective rate of judged attempts (never a count of all)."""
+    v = value if isinstance(value, dict) else {}
+    judged, rate, unknown = v.get("judged"), v.get("effective_rate"), v.get("unknown")
+    if not isinstance(judged, (int, float)) or isinstance(judged, bool):
+        return _fmt_value(value, None, lang)
+    if not judged:
+        return ("结果均无法判断" if lang == "zh" else "no outcome could be judged")
+    pct = shots_mod.pct(rate) if isinstance(rate, (int, float)) else "–"
+    if lang == "zh":
+        return f"可判断的 {_num(judged)} 次中有效率 {pct}，另有 {_num(unknown or 0)} 次无法判断"
+    return (f"effective in {pct} of {_num(judged)} judged attempts, "
+            f"{_num(unknown or 0)} more could not be judged")
 
 
 _NO_DATA = {"en": "Not enough data for this point.", "zh": "此项数据不足。"}
@@ -535,8 +552,12 @@ _TITLES = {
                        "numbers._",
            "footer": "AI-written from measured data", "tactics": "Rally tactics",
            "eff": "Stroke effectiveness", "eff_cols": ("Stroke", "Effective", "Neutral",
-                                                       "Ineffective", "Unknown", "Attempts"),
-           "eff_few": "fewer than 5 attempts", "eff_none": "No stroke types were measured.",
+                                                       "Ineffective", "Unknown", "Attempts",
+                                                       "Effective rate*"),
+           "eff_few": "fewer than 5 attempts",
+           "eff_rate": "*Effective rate = effective / attempts whose outcome could be judged "
+                       "(unknown left out). Effective means the rally was won within two shots "
+                       "or the reply was forced; it is not a winner.", "eff_none": "No stroke types were measured.",
            "you": "You", "opponent": "Opponent", "neutral": "neutral",
            "openings": "Openings (first three shots)",
            "open_cols": ("Rally", "Advantage", "Point won by", "Shots"),
@@ -553,8 +574,10 @@ _TITLES = {
            "confidence": "可信度", "date": "日期", "result": "结果", "vs": "对",
            "fallback": "_本节不是 AI 撰写，仅列出测量数据。_",
            "footer": "AI 根据测量数据撰写", "tactics": "回合战术",
-           "eff": "击球效果", "eff_cols": ("击球", "有效", "中性", "无效", "未知", "次数"),
-           "eff_few": "少于 5 次", "eff_none": "没有测量到击球类型。",
+           "eff": "击球效果", "eff_cols": ("击球", "有效", "中性", "无效", "未知", "次数", "有效率*"),
+           "eff_few": "少于 5 次",
+           "eff_rate": "*有效率 = 有效次数 / 可判断结果的次数（不含未知）。有效指两拍内赢得回合或迫使对手被动回球，"
+                       "并非直接得分。", "eff_none": "没有测量到击球类型。",
            "you": "你", "opponent": "对手", "neutral": "均势",
            "openings": "开局（前三拍）",
            "open_cols": ("回合", "优势方", "得分方", "击球"),
@@ -696,11 +719,14 @@ def _md_tactics(tables, lang, t):
             c = cells[stroke] if isinstance(cells[stroke], dict) else {}
             n = c.get("n")
             few = f" ({t['eff_few']})" if isinstance(n, (int, float)) and n < 5 else ""
+            _, rate = shots_mod.judged_rate(c)
             out.append(f"| {_cell(_word(stroke, lang))}{few} | "
                        + " | ".join(_md_count(c.get(k)) for k in
                                     ("effective", "neutral", "ineffective", "unknown", "n"))
-                       + " |")
-    if not shown:
+                       + f" | {'–' if rate is None else shots_mod.pct(rate)} |")
+    if shown:
+        out.extend(["", t["eff_rate"]])
+    else:
         out.extend(["", t["eff_none"]])
     out.extend(["", f"### {t['openings']}", ""])
     op = tables.get("openings") if isinstance(tables.get("openings"), dict) else {}
