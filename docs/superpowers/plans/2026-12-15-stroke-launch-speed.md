@@ -1429,3 +1429,8 @@ experimental (the words found on the page belong to the existing segment, landin
 - The toggle's text comes from `ws.speed_unit`.
 - The floor-landing test expects frame 15, not 10: the track cleaner drops the first 5 points after a large
   image jump, so `landing_frame` can lag a true touchdown by up to 5 frames on abrupt tracks.
+- After the whole-branch review (`f7447c3`, `b038aee`): a failed rewrite removes the old file instead of leaving it;
+  re-segmenting rallies refreshes speeds on every touched match; the detection writer is flushed before speeds
+  are written; relabel refreshes speeds before the posture rescore; the label shows and hides instantly (the fade
+  was dropped from spec 5.2); the toggle is wide enough for `公里/小时`. Re-verified at `b038aee`: pytest 3289
+  passed / 2 skipped, JS 624 passed. Not run: a fresh end-to-end analysis (every check used backfilled copies).
