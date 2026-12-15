@@ -29,6 +29,31 @@ export function setsSide(sets) {
   }
   return wins[0] === wins[1] ? null : wins[0] > wins[1] ? 0 : 1;
 }
+
+/** How long the player shows a stroke's speed after its hit, seconds. */
+export const SPEED_SHOW_SEC = 1.5;
+
+/** stroke_speeds.json -> Map(frame -> km/h) of the strokes that have a speed. */
+export function speedByFrame(doc) {
+  const out = new Map();
+  const list = doc && typeof doc === 'object' && Array.isArray(doc.speeds) ? doc.speeds : [];
+  for (const e of list) {
+    if (e && isNum(e.frame) && isNum(e.speed_kmh)) out.set(e.frame, e.speed_kmh);
+  }
+  return out;
+}
+
+/** The stroke whose speed shows at `timeSec`: hit <= t < hit + windowSec, latest hit first; else null. */
+export function activeSpeed(strokes, timeSec, windowSec = SPEED_SHOW_SEC) {
+  if (!Array.isArray(strokes) || !isNum(timeSec) || !(windowSec > 0)) return null;
+  let best = null;
+  for (const s of strokes) {
+    if (!s || !isNum(s.speedKmh) || !isNum(s.time)) continue;
+    if (s.time <= timeSec && timeSec < s.time + windowSec && (!best || s.time > best.time)) best = s;
+  }
+  return best;
+}
+
 const round2 = (x) => Math.round(x * 100) / 100;
 export const num1 = (v) => String(+Number(v).toFixed(1));
 
@@ -138,13 +163,14 @@ function reportModel(rep) {
  *   fps         metadata.json video.fps (falls back to the rally payload's, then the sidecar's)
  *   insights    the /api/insights/video sidecar (rally label when there is no rally file)
  *   athleteSide 'upper' | 'lower' | null: strokes by the other side are the opponent's and are never scored
+ *   speeds      stroke_speeds.json payload ({speeds}); absent or malformed = every speedKmh is null
  * Returns {fps, rallies:[{id,n,start,end,len,strokeCount,degraded}],
- *   strokes:[{i,frame,time,hitter,label,type,uncertain,confidence,opponent,score|null,report|null,rallyId|null}], summary}.
+ *   strokes:[{i,frame,time,hitter,label,type,uncertain,confidence,opponent,score|null,report|null,rallyId|null,speedKmh|null}], summary}.
  * A doubles run (insights.match_format === 'doubles') joins no technique report to a stroke: its per-side data is
  * one representative per side of a 4-player match, not a player. `summary.doubles` says so.
  */
 export function buildWorkspaceModel(input = {}) {
-  const { rallies, strokes, techReports, fps, insights, athleteSide } = obj(input);
+  const { rallies, strokes, techReports, fps, insights, athleteSide, speeds } = obj(input);
   const payload = Array.isArray(rallies) ? { rallies } : rallies;
   const hasFile = payload !== undefined && payload !== null;
   const base = hasFile ? summariseRallyPayload(payload) : summaryFromInsights(insights) || summariseRallyPayload(null);
@@ -169,6 +195,7 @@ export function buildWorkspaceModel(input = {}) {
     : sdoc === null ? null
     : sdoc.classifier === null ? 'no_model'
     : obj(sdoc.classifier).validated_on_owner_footage === true ? null : 'unverified';
+  const kmh = speedByFrame(speeds);
   const list = rawStrokes.filter((s) => s && typeof s === 'object').map((s, k) => {
     const frame = isNum(s.frame) ? s.frame : null;
     const time = frame !== null && f ? round2(frame / f) : isNum(s.time_sec) ? round2(s.time_sec) : null;
@@ -202,6 +229,7 @@ export function buildWorkspaceModel(input = {}) {
       score: rep && rep.overall !== null ? rep.overall : null,
       report: rep,
       rallyId: unit ? unit.id : null,
+      speedKmh: frame !== null && kmh.has(frame) ? kmh.get(frame) : null,
     };
   });
 

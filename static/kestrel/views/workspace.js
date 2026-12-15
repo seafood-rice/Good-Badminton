@@ -40,11 +40,12 @@ import {
   techLabel, strokeName, techCode, metricLabel, clockText, num1, isNum, obj, SIDES, setsSide,
   TABS, resolveTab, strokeDistribution, trackNetNote, techniqueSummary, weaknessLines,
   matchParts, resolvePartQuery, poolDistribution, poolTechnique, poolRallyCounts, partTechIndex,
+  speedByFrame, activeSpeed, SPEED_SHOW_SEC,
 } from './workspace_model.js';
 
 export {
   RALLY_PAD_SEC, JOIN_FRAMES, STROKE_PAGE, summariseRallyPayload, buildWorkspaceModel, matchDate, matchDateApprox,
-  listScore, rallyInput, rallyCountText, capItems, readReduced,
+  listScore, rallyInput, rallyCountText, capItems, readReduced, speedByFrame, activeSpeed, SPEED_SHOW_SEC,
 };
 
 const LONG = { timeout: 60000 };
