@@ -27,6 +27,15 @@ from . import owner_labels
 from . import stroke_classifier as sc
 from .hit_signals import load_signals
 
+
+def _refresh_speeds(result_dir):
+    """Rewrite stroke_speeds.json from the current strokes.json; never raises."""
+    try:
+        from . import speed
+        speed.write_speeds(result_dir)
+    except Exception as exc:
+        print(f"{result_dir}: stroke speeds not refreshed ({exc!r})")
+
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_WEIGHTS = os.path.join(_ROOT, "weights", "stroke-classifier.pt")
 DEFAULT_LABELS_DIR = str(state.data_dir() / "stroke_labels")
@@ -107,6 +116,7 @@ def rescore_reports(result_dir, labels=None):
     nothing written) when there are no reports or no readable strokes.json.
     """
     result_dir = str(result_dir)
+    _refresh_speeds(result_dir)
     try:
         reports = _read_reports(result_dir)
         if reports is None:
@@ -128,6 +138,7 @@ def relabel(result_dir, weights, allow_unknown=False, labels_dir=None):
         # no model relabel for doubles, but the owner's corrections still apply
         applied = labels_dir is not None and owner_labels.apply_to_result(
             result_dir, labels_dir, os.path.basename(os.path.normpath(result_dir)))["applied"]
+        _refresh_speeds(result_dir)
         return {"result": result_dir, "skipped": "doubles", "applied": bool(applied)}
     det = (_json(os.path.join(result_dir, "rally_segments.json")) or {}).get("detection") or {}
     if det.get("stroke_labels_withheld", bool(det.get("degraded"))):
@@ -167,6 +178,7 @@ def relabel(result_dir, weights, allow_unknown=False, labels_dir=None):
                                 reason=reason))
     applied = labels_dir is not None and owner_labels.apply_to_result(
         result_dir, labels_dir, os.path.basename(os.path.normpath(result_dir)))["applied"]
+    _refresh_speeds(result_dir)         # before the reports: a failure there must not leave stale speeds
     if applied:
         # the reports are scored with the owner's types; they stay keyed by the model's hitter
         labels = (_json(os.path.join(result_dir, "strokes.json")) or {}).get("strokes") or labels

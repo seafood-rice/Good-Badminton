@@ -390,6 +390,13 @@ body.ws-theater-open{overflow:hidden;}
 .ws-tag.accent{color:#FF8A6B;}
 .ws-tag-r{position:absolute;top:14px;right:14px;font-size:11px;letter-spacing:.06em;color:#C7CCD4;pointer-events:none;}
 .ws-tag-r[hidden]{display:none;}
+.ws-speed{position:absolute;left:14px;background:rgba(10,12,15,.72);color:#fff;font-size:15px;font-weight:600;padding:6px 12px;border-radius:8px;pointer-events:none;}
+.ws-speed.upper{top:52px;}
+.ws-speed.lower{bottom:14px;}
+.ws-speed[hidden]{display:none;}
+.ws-speed-btn[hidden]{display:none;}
+.ws-ibtn.ws-speed-btn{font-family:var(--font-mono);font-size:11px;width:auto;padding:0 8px;white-space:nowrap;}
+.ws-speed-row{display:flex;gap:10px;align-items:baseline;margin:6px 0;}
 .ws-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);}
 .ws-ibtn{width:36px;height:36px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;}
 .ws-ibtn:hover{background:var(--surface2);}

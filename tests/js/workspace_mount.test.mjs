@@ -618,3 +618,35 @@ test('a stroke label save keeps the rally timeline selection: All strokes stays 
     assert.equal(container.querySelectorAll('.ws-rb')[0].getAttribute('aria-pressed'), 'false', 'not reset to rally 1');
   }, { routes });
 });
+
+const SPEEDS = { schema: 1, model: 'drag_endpoint_v1', fps: 30, speeds: [
+  { frame: 30, hitter: 'lower', speed_kmh: 214, flight_s: 1.0, reason: null },
+  { frame: 60, hitter: 'upper', speed_kmh: null, flight_s: null, reason: 'last_shot' },
+] };
+const rowsOf = (c) => everything(c.querySelector('.ws-list')).filter((e) => e.classList && e.classList.contains('ws-row'));
+
+test('shot speed: list column, inspector row and player toggle from stroke_speeds.json', async () => {
+  const routes = singles();
+  routes[out('s', 'stroke_speeds.json')] = SPEEDS;
+  await withPage(async ({ container, calls }) => {
+    assert.ok(calls.fetched.includes(out('s', 'stroke_speeds.json')));
+    assert.match(container.querySelector('.ws-list').textContent, /Speed \(km\/h\)/);
+    const rows = rowsOf(container);
+    assert.match(rows[0].textContent, /214/);
+    assert.doesNotMatch(rows[1].textContent, /km\/h/);
+    assert.match(container.querySelector('.ws-insp .ws-speed-row').textContent, /214 km\/h/);
+    assert.equal(container.querySelector('.ws-speed-btn').hidden, false);
+    // the page has other unrelated "Estimate" copy (landing); check the speed surfaces only
+    const speedText = [container.querySelector('.ws-insp .ws-speed-row').textContent, container.querySelector('.ws-list').textContent].join(' ');
+    assert.doesNotMatch(speedText, /validat|estimat/i);
+  }, { routes });
+});
+
+test('shot speed: a run without stroke_speeds.json shows no speeds, no toggle and no error', async () => {
+  await withPage(async ({ container }) => {
+    assert.ok(container.querySelector('.ws-top'), 'the page renders');
+    assert.equal(container.querySelector('.ws-insp .ws-speed-row'), null);
+    assert.equal(container.querySelector('.ws-speed-btn').hidden, true);
+    for (const r of rowsOf(container)) assert.doesNotMatch(r.textContent, /\b214\b/);
+  });
+});

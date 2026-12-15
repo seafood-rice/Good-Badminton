@@ -193,6 +193,8 @@ def _downstream(out_dir, weights_dir, labels_dir, stroke_labels_dir, athletes_pa
                 relabel.rescore_reports(out_dir)
         except Exception as exc:
             errors.append("stroke labels: " + _error(exc))
+    # speeds read rally_segments.json, so they are refreshed for every touched result (never raises)
+    relabel._refresh_speeds(out_dir)
     return errors
 
 

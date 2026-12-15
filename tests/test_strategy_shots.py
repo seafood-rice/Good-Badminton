@@ -647,3 +647,20 @@ def test_judged_rate_edge_cases():
     for bad in (float("nan"), float("inf")):
         assert judged_rate({"effective": 1, "unknown": bad, "n": 3}) == (None, None)
     assert pct(0.125) == "13%" and pct(0.357) == "36%"
+
+
+def test_rows_carry_hitter_xy_owner_unsure_and_landing_frame(tmp_path):
+    out = make(tmp_path, [(seq(1.0, [(L, "long_serve"), (U, "clear"), (L, "smash")]), L)])
+    doc = json.loads((out / "strokes.json").read_text())
+    doc["strokes"][1]["owner_unsure"] = True
+    (out / "strokes.json").write_text(json.dumps(doc))
+    rows = build_shots(out)["shots"]
+    assert rows[0]["hitter_xy"] == [3.0, 9.5]
+    assert rows[1]["hitter_xy"] == [3.0, 4.0]
+    assert [r["owner_unsure"] for r in rows] == [False, True, False]
+    assert all(r["landing_frame"] is None for r in rows)    # no trajectory: no floor landing
+
+
+def test_rows_hitter_xy_none_when_positions_unusable(tmp_path):
+    out = make(tmp_path, [(seq(1.0, [(L, "long_serve"), (U, "clear")]), L)], positions=False)
+    assert all(r["hitter_xy"] is None for r in build_shots(out)["shots"])

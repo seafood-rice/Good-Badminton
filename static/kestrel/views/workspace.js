@@ -40,11 +40,12 @@ import {
   techLabel, strokeName, techCode, metricLabel, clockText, num1, isNum, obj, SIDES, setsSide,
   TABS, resolveTab, strokeDistribution, trackNetNote, techniqueSummary, weaknessLines,
   matchParts, resolvePartQuery, poolDistribution, poolTechnique, poolRallyCounts, partTechIndex,
+  speedByFrame, activeSpeed, SPEED_SHOW_SEC,
 } from './workspace_model.js';
 
 export {
   RALLY_PAD_SEC, JOIN_FRAMES, STROKE_PAGE, summariseRallyPayload, buildWorkspaceModel, matchDate, matchDateApprox,
-  listScore, rallyInput, rallyCountText, capItems, readReduced,
+  listScore, rallyInput, rallyCountText, capItems, readReduced, speedByFrame, activeSpeed, SPEED_SHOW_SEC,
 };
 
 const LONG = { timeout: 60000 };
@@ -91,6 +92,7 @@ export function mount(container, ctx = {}) {
     videos: null,
     video: null,
     strokesDoc: null,
+    speedsDoc: null,
     tech: null,
     playersFile: null,
     model: null,
@@ -559,7 +561,20 @@ export function mount(container, ctx = {}) {
       playersVideo: !!(state.dbl && state.dbl.identityVideoOk),
     });
     Object.assign(refs, { player, video: player.video, tags: player.tagsEl, sig: player.sigEl });
+    paintSpeedOverlay();
     return player.el;
+  }
+
+  /** The player's speed label: the stroke whose speed window holds the video time (singles only). */
+  function paintSpeedOverlay() {
+    if (!refs.player) return;
+    const any = !state.dbl && state.model && state.model.strokes.some((x) => isNum(x.speedKmh));
+    refs.player.setOverlay(any ? (sec) => {
+      const st = activeSpeed(state.model.strokes, sec);
+      if (!st) return null;
+      const name = st.uncertain ? '' : ' · ' + strokeName(st, lang).toUpperCase();
+      return { text: `${fmtNumber(st.speedKmh)} ${t('ws.speed_unit', lang)}${name}`, side: st.hitter };
+    } : null);
   }
 
   function seekTo(sec, fromSelection = true) {
@@ -951,6 +966,7 @@ export function mount(container, ctx = {}) {
         h('td', null, btn),
         h('td', { class: 'kw-muted' }, [s.hitter ? sideName(s.hitter) : '—', s.opponent ? h('span', { class: 'ws-opp' }, t('ws.opponent_tag', lang)) : null]),
         scoreCell(listScore(s), lo),
+        h('td', { class: 'mono kw-num' }, isNum(s.speedKmh) ? fmtNumber(s.speedKmh) : ''),
       ]);
       refs.listRows.set(s.i, { tr, btn });
       return tr;
@@ -964,6 +980,7 @@ export function mount(container, ctx = {}) {
       h('thead', null, h('tr', null, [
         h('th', { scope: 'col' }, '#'), h('th', { scope: 'col' }, t('ws.col.time', lang)), h('th', { scope: 'col' }, t('ws.col.technique', lang)),
         h('th', { scope: 'col' }, t('ws.col.player', lang)), h('th', { scope: 'col', class: 'kw-num' }, t('ws.col.score', lang)),
+        h('th', { scope: 'col', class: 'kw-num' }, `${t('ws.speed', lang)} (${t('ws.speed_unit', lang)})`),
       ])),
       h('tbody', null, rows),
     ]));
@@ -1054,6 +1071,12 @@ export function mount(container, ctx = {}) {
     const unit = state.model.rallies.find((r) => r.id === st.rallyId);
     sec.appendChild(h('h2', { class: 'ws-insp-title' }, t('ws.stroke_title', lang, { n: st.i, technique: strokeName(st, lang) })));
     sec.appendChild(h('div', { class: 'card-sub' }, [st.hitter ? sideName(st.hitter) : '—', clockText(st.time), unit ? unitTitle(unit) : null].filter(Boolean).join(' · ')));
+    if (isNum(st.speedKmh)) {
+      sec.appendChild(h('div', { class: 'ws-speed-row' }, [
+        h('span', { class: 'k-label' }, t('ws.speed', lang)),
+        h('span', { class: 'mono' }, `${fmtNumber(st.speedKmh)} ${t('ws.speed_unit', lang)}`),
+      ]));
+    }
     if (st.uncertain) sec.appendChild(h('div', { class: 'ws-note' }, t('ws.uncertain_note', lang)));
     if (st.opponent) {
       sec.appendChild(h('div', { class: 'ws-note dashed' }, t('ws.not_scored_note', lang)));
@@ -1266,13 +1289,17 @@ export function mount(container, ctx = {}) {
   async function onStrokesSaved(res) {
     if (!res || !res.applied || !state.model) return;
     const s = state.stem;
-    const r = await soft(getJSON(endpoints.output(s, 'strokes.json'), LONG));
+    const [r, sp] = await Promise.all([
+      soft(getJSON(endpoints.output(s, 'strokes.json'), LONG)),
+      soft(getJSON(endpoints.output(s, 'stroke_speeds.json'), LONG)),
+    ]);
     if (state.destroyed || state.stem !== s || !r.ok || !r.data || typeof r.data !== 'object' || !state.modelInput) return;
     // keep the place: the rally (or All strokes) and the selected shot, found again by its frame (an added or
     // removed shot shifts the indices)
     const selFrame = currentStroke() ? currentStroke().frame : null;
     state.strokesDoc = r.data;
-    state.model = buildWorkspaceModel({ ...state.modelInput, strokes: r.data });
+    state.speedsDoc = sp.ok && sp.data && typeof sp.data === 'object' ? sp.data : null;
+    state.model = buildWorkspaceModel({ ...state.modelInput, strokes: r.data, speeds: state.speedsDoc });
     if (state.unit !== 'all' && !state.model.rallies.some((x) => x.id === state.unit)) {
       state.unit = state.model.rallies.length ? state.model.rallies[0].id : 'all';
     }
@@ -1284,6 +1311,7 @@ export function mount(container, ctx = {}) {
     renderFilters();
     renderRows();
     renderSide(false);
+    paintSpeedOverlay();
     if (refs.strokeBlock) refs.strokeBlock.focus();
   }
 
@@ -2045,15 +2073,17 @@ export function mount(container, ctx = {}) {
    */
   async function fetchStem(s, o) {
     const out = (f) => soft(getJSON(endpoints.output(s, f), o));
-    const [rally, strokes, meta, tech, ins, rec, labels, outcomes] = await Promise.all([
+    const [rally, strokes, meta, tech, ins, rec, labels, outcomes, speeds] = await Promise.all([
       out('rally_segments.json'), out('strokes.json'), out('metadata.json'),
       soft(getJSON('/api/technique/' + encodeURIComponent(s), o)),
       soft(api.videoInsights(s, o)),
       recordOf(s, o),
       // The owner's labels and the built outcomes are soft: a missing file only means nothing is labelled yet.
       soft(api.rallyLabels(s, o)), soft(api.rallyOutcomes(s, o)),
+      // Absent on runs analysed before shot speed existed: a soft miss, never an error.
+      out('stroke_speeds.json'),
     ]);
-    if ([rally, strokes, meta, tech, ins, rec, labels, outcomes].some(isAborted)) return { status: 'aborted' };
+    if ([rally, strokes, meta, tech, ins, rec, labels, outcomes, speeds].some(isAborted)) return { status: 'aborted' };
     const fileish = [rally, strokes, meta, ins];
     if (fileish.every((r) => !r.ok && r.status === 404)) return { status: 'notfound' };
     if (fileish.every((r) => !r.ok)) return { status: 'error', error: (fileish.find((r) => r.status !== 404) || fileish[0]).error };
@@ -2064,7 +2094,7 @@ export function mount(container, ctx = {}) {
       [pl, hi] = await Promise.all([soft(api.players(s, o)), soft(api.hits(s, o))]);
       if ([pl, hi].some(isAborted)) return { status: 'aborted' };
     }
-    return { status: 'ok', rally, strokes, meta, tech, ins, rec, pl, hi, labels, outcomes };
+    return { status: 'ok', rally, strokes, meta, tech, ins, rec, pl, hi, labels, outcomes, speeds };
   }
 
   /** Put one stem's fetched data (fetchStem 'ok') into state: models, selection; the tab bodies start over. */
@@ -2075,6 +2105,7 @@ export function mount(container, ctx = {}) {
     state.record = d.rec.ok ? obj(d.rec.data) : {};
     state.insights = d.ins.ok ? obj(d.ins.data) : null;
     state.strokesDoc = d.strokes.ok ? d.strokes.data : null;
+    state.speedsDoc = d.speeds && d.speeds.ok && d.speeds.data && typeof d.speeds.data === 'object' ? d.speeds.data : null;
     state.tech = d.tech.ok ? d.tech.data : null;
     state.labelsDoc = normaliseLabels(d.labels && d.labels.ok ? d.labels.data : null);
     state.outcomesDoc = d.outcomes && d.outcomes.ok && d.outcomes.data && typeof d.outcomes.data === 'object' ? d.outcomes.data : null;
@@ -2103,7 +2134,7 @@ export function mount(container, ctx = {}) {
       insights: state.insights,
       athleteSide: state.athleteSide,
     };
-    state.model = buildWorkspaceModel({ ...state.modelInput, strokes: state.strokesDoc });
+    state.model = buildWorkspaceModel({ ...state.modelInput, strokes: state.strokesDoc, speeds: state.speedsDoc });
     dropStrokesBlock();
     const m = state.model;
     state.unit = m.rallies.length ? m.rallies[0].id : 'all';
@@ -2121,7 +2152,7 @@ export function mount(container, ctx = {}) {
   /** Nothing of a video is shown (a part loading or missing, the Whole match). */
   function clearVideoState(s) {
     dropStrokesBlock();
-    Object.assign(state, { stem: s, video: null, model: null, modelInput: null, dbl: null, strokesDoc: null, tech: null, playersFile: null, insights: null });
+    Object.assign(state, { stem: s, video: null, model: null, modelInput: null, dbl: null, strokesDoc: null, speedsDoc: null, tech: null, playersFile: null, insights: null });
   }
 
   /**
