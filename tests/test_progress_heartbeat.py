@@ -21,6 +21,23 @@ def test_write_progress_emits_json(tmp_path):
     assert isinstance(d["updated"], (int, float))
 
 
+def test_bar_spans_both_passes_without_going_back(tmp_path):
+    s = _sys(tmp_path)
+    s._write_progress("tracking_shuttle", current_frame=0)
+    assert _read(tmp_path)["pct"] == 3
+    s._write_progress("tracking_shuttle", current_frame=100)
+    assert _read(tmp_path)["pct"] == 29
+    s._write_progress("tracking_shuttle", current_frame=200)
+    assert _read(tmp_path)["pct"] == 55
+    s._analyze_pct_base = 55                      # set once the shuttle pass has run
+    s._write_progress("analyzing", current_frame=0)
+    assert _read(tmp_path)["pct"] == 55
+    s._write_progress("analyzing", current_frame=100)
+    assert _read(tmp_path)["pct"] == 77
+    s._write_progress("analyzing", current_frame=200)
+    assert _read(tmp_path)["pct"] == 96
+
+
 def test_write_progress_never_raises_on_bad_dir():
     s = sysmod.BadmintonAnalysisSystem.__new__(sysmod.BadmintonAnalysisSystem)
     s.save_dir = "/nonexistent\\zzz\\path"

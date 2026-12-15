@@ -110,7 +110,7 @@ def test_progress_reaches_progress_json(tmp_path, monkeypatch):
     s._run_shuttle_pretrack()
     prog = json.loads((tmp_path / "progress.json").read_text())
     assert prog["stage"] == "tracking_shuttle" and prog["current_frame"] == 1234
-    assert prog["pct"] == 3
+    assert prog["pct"] == 4   # 1234/64085 of the shuttle pass's 3-55 % share
 
 
 def test_heartbeat_rewrites_while_running():

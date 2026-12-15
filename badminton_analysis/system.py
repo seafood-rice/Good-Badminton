@@ -1478,6 +1478,8 @@ class BadmintonAnalysisSystem:
                     traj0 = tnmod.track_video(self.video_path, models,
                                               court_roi=self.court_roi_corners,
                                               eval_mode=mode, progress=beat.update)
+                # The analysing pass now owns only the rest of the bar (a cached pass skips this).
+                self._analyze_pct_base = self._TRACK_PASS_END_PCT
                 tjmod.save_cache(cache_path, key, traj0)
             # Align TrackNet 0-based frames to the match loop's 1-based frame_count.
             self._shuttle_trajectory = {f + 1: pt for f, pt in traj0.items()}
@@ -1978,6 +1980,9 @@ class BadmintonAnalysisSystem:
         return corners, roi_corners, mid_height
 
     # Per-stage fixed pct for non-analyzing stages; analyzing derives from frames.
+    # Measured on a 22.8k-frame match: shuttle pass 118 min, analysing pass about 81 min.
+    _TRACK_PASS_END_PCT = 55
+
     _PROGRESS_STAGE_PCT = {
         "initializing": 1, "court_setup": 3, "calibrating_court_view": 3,
         "tracking_shuttle": 3,
@@ -1994,10 +1999,16 @@ class BadmintonAnalysisSystem:
         try:
             total = int(getattr(self, "_total_frames", 0) or 0)
             fixed = self._PROGRESS_STAGE_PCT.get(stage)
-            if fixed is not None:
+            if stage == "tracking_shuttle" and total > 0 and current_frame is not None:
+                # The shuttle pass is about 55 % of a run's time: give it that share of the bar.
+                pct = 3 + int(min(current_frame, total) / total * (self._TRACK_PASS_END_PCT - 3))
+            elif fixed is not None:
                 pct = fixed
             elif total > 0 and current_frame is not None:
-                pct = max(3, min(96, int(current_frame / total * 100)))
+                # After a shuttle pass the analysing pass fills the rest of the bar.
+                base = getattr(self, "_analyze_pct_base", 0)
+                span = 100 - base            # base 0: the whole bar, as before the shuttle pass had a share
+                pct = max(3, base, min(96, base + int(current_frame / total * span)))
             else:
                 pct = 3
             payload = {

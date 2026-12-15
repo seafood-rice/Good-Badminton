@@ -1416,6 +1416,9 @@ def _progress_message(prog):
     """Job message for a progress.json payload: frame counts, plus the sub-stage if known."""
     done, total = prog.get('current_frame', 0), prog.get('total_frames', 0)
     sub = _PROGRESS_SUBSTAGES.get(prog.get('substage'))
+    if sub is None and prog.get('stage') == 'tracking_shuttle':
+        # First of two full passes over the frames; the second ("analyzing") counts from 0 again.
+        return f"追踪羽毛球（第 1/2 遍）... {done}/{total} 帧 / Tracking the shuttle (pass 1 of 2)..."
     if sub is None:
         return f"分析中... {done}/{total} 帧"
     msg = f'{sub[0]}... / {sub[1]}...'
