@@ -231,4 +231,5 @@ test('player overlay: the toggle label is i18n text and its [hidden] state is st
   const { readFileSync } = await import('node:fs');
   const css = readFileSync(new URL('../../static/kestrel/widgets.css', import.meta.url), 'utf8');
   assert.match(css, /\.ws-speed-btn\[hidden\]\s*\{\s*display:\s*none/, '.ws-ibtn display:grid would otherwise override [hidden]');
+  assert.match(css, /\.ws-ibtn\.ws-speed-btn\s*\{[^}]*width:\s*auto/, 'the speed toggle must out-specify .ws-ibtn width:36px');
 });
