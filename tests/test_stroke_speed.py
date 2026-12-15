@@ -224,9 +224,37 @@ def test_rescore_reports_rewrites_speeds_after_a_retype(tmp_path):
 
 def test_rescore_reports_survives_a_speed_error(tmp_path, monkeypatch):
     out = make_run(tmp_path, RALLY)
-    monkeypatch.setattr(SP, "build_payload", lambda *a: 1 / 0)
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(SP, "write_speeds", boom)
     assert relabel.rescore_reports(out) == 0
+
+
+def test_write_speeds_error_removes_stale_file_and_tmp(tmp_path, monkeypatch):
+    out = make_run(tmp_path, RALLY)
+    (out / "stroke_speeds.json").write_text("{}")
+    (out / "stroke_speeds.json.tmp").write_text("{}")
+    monkeypatch.setattr(SP, "build_payload", lambda *a: 1 / 0)
+    assert SP.write_speeds(out) is None
     assert not (out / "stroke_speeds.json").exists()
+    assert not (out / "stroke_speeds.json.tmp").exists()
+
+
+def test_system_write_stroke_speeds_flushes_writes_and_swallows(tmp_path, monkeypatch):
+    from badminton_analysis.system import BadmintonAnalysisSystem
+    out = make_run(tmp_path, RALLY)
+    calls = []
+
+    class W:
+        def flush(self):
+            calls.append("flush")
+    s = BadmintonAnalysisSystem.__new__(BadmintonAnalysisSystem)
+    s.save_dir = str(out)
+    s.detection_writer = W()
+    s._write_stroke_speeds()
+    assert calls == ["flush"] and (out / "stroke_speeds.json").is_file()
+    monkeypatch.setattr(SP, "write_speeds", lambda d: 1 / 0)
+    s._write_stroke_speeds()          # must not raise
 
 
 def test_relabel_doubles_removes_speeds(tmp_path):

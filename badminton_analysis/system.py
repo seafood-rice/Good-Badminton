@@ -1870,6 +1870,12 @@ class BadmintonAnalysisSystem:
     def _write_stroke_speeds(self):
         """stroke_speeds.json from the classified (owner-corrected) strokes; never fatal."""
         try:
+            writer = getattr(self, "detection_writer", None)
+            if writer is not None:
+                writer.flush()          # speeds read detections.jsonl back from disk
+        except Exception as exc:
+            print(f"Stroke speeds: detections not flushed ({exc!r})")
+        try:
             from .stroke import speed
             payload = speed.write_speeds(self.save_dir)
             if payload is not None:

@@ -178,11 +178,11 @@ def relabel(result_dir, weights, allow_unknown=False, labels_dir=None):
                                 reason=reason))
     applied = labels_dir is not None and owner_labels.apply_to_result(
         result_dir, labels_dir, os.path.basename(os.path.normpath(result_dir)))["applied"]
+    _refresh_speeds(result_dir)         # before the reports: a failure there must not leave stale speeds
     if applied:
         # the reports are scored with the owner's types; they stay keyed by the model's hitter
         labels = (_json(os.path.join(result_dir, "strokes.json")) or {}).get("strokes") or labels
     n_reports = _write_rescored(result_dir, reports, labels) if reports is not None else 0
-    _refresh_speeds(result_dir)
     try:
         os.remove(os.path.join(result_dir, "training_plan.json"))
     except FileNotFoundError:

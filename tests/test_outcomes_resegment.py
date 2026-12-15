@@ -335,3 +335,11 @@ def test_rollback_to_no_model_resegment_is_byte_identical(world, tmp_path):
         expect_hits = tmp_path / f"{stem}-hits.json"
         writer.write_json(str(expect_hits), hits)
         assert hits_path.read_bytes() == expect_hits.read_bytes()
+
+
+def test_downstream_refreshes_speeds_without_owner_labels(world, monkeypatch):
+    results, labels, athletes, weights, stroke = world
+    seen = []
+    monkeypatch.setattr(relabel, "_refresh_speeds", lambda d: seen.append(str(d)))
+    rs._downstream(results / "m1", weights, labels, stroke, athletes, apply_labels=False)
+    assert seen == [str(results / "m1")]

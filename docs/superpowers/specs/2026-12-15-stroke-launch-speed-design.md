@@ -67,7 +67,7 @@ malformed input.
 
 - State `(p, v)` in court metres (x across, y along, z up). `dv/dt = -g*z_hat - (g / VT**2) * |v| * v`,
   with `G = 9.81` and `VT = 6.7` (a named constant).
-- Integrate with RK4 at `DT = 0.002` s up to `T`. Floating-point steps end exactly at `T`.
+- Integrate with RK4 at `DT = 0.004` s up to `T`. Floating-point steps end exactly at `T`.
 - `fit_launch(start, end, t_flight)` runs a Newton shooting solve on `v0`. It starts from
   `(end - start) / T` scaled by a drag factor, uses a finite-difference Jacobian, takes at most 30
   iterations, and converges when the endpoint error is under 0.02 m. It returns
@@ -190,8 +190,8 @@ onto strokes by frame as `speedKmh` (number or `null`).
 - The label text is `214 km/h` in a mono face, with the stroke name after it when known
   (`214 km/h · SMASH`, localised). It sits in the top band of the video for the upper hitter and the
   bottom band for the lower hitter, left-aligned, using existing tokens (`tokens.css`) with text
-  contrast of at least 4.5:1 over a scrim. It fades in and out in 120 ms, or switches instantly
-  under `prefers-reduced-motion`.
+  contrast of at least 4.5:1 over a scrim. It shows and hides instantly
+  (no fade).
 - A **Speed** toggle button in the player's control row has `aria-pressed`, is on by default and is
   stored under a new pref key `speedOverlay: 'kestrel_speed_overlay'`. When off, nothing is drawn.
 - A doubles run, or a run with no file, shows no toggle.

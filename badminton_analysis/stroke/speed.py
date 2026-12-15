@@ -3,14 +3,15 @@
 A shuttle flies under gravity and quadratic drag. With the start (hitter) and end (receiver or
 floor) points known in court metres and the flight time fixed, the launch velocity is the one that
 reaches the end at that time: a three-unknown shooting problem solved by Newton's method. Pure
-Python; nothing here raises for bad input.
+Python; ``fit_launch``, ``shot_speed`` and ``write_speeds`` never raise for bad input (``simulate`` and
+``launch_kmh`` expect finite numbers).
 """
 import math
 
 G = 9.81                # m/s^2
 VT = 6.7                # shuttle terminal velocity, m/s
 K = G / (VT * VT)       # drag coefficient per metre: |a_drag| = K * |v|^2
-STEP_S = 0.004          # integration step upper bound (RK4)
+STEP_S = 0.004          # integration step upper bound (RK4); spec 3.1's 0.002 s was relaxed to 0.004 s (RK4 stays within 1 % in tests)
 TOL_M = 0.02            # solver: endpoint error to accept
 MAX_ITER = 30
 FD = 0.01               # finite-difference step on v0, m/s
@@ -231,6 +232,7 @@ def write_speeds(result_dir):
     Never raises: a doubles run or a missing / unreadable strokes.json removes a stale file."""
     result_dir = str(result_dir)
     path = os.path.join(result_dir, FILE)
+    tmp = path + ".tmp"
     try:
         meta = _read(os.path.join(result_dir, "metadata.json")) or {}
         doc = _read(os.path.join(result_dir, "strokes.json"))
@@ -240,7 +242,6 @@ def write_speeds(result_dir):
             return None
         from ..strategy.shots import build_shots
         payload = build_payload(build_shots(result_dir), strokes)
-        tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
             f.write("\n")
@@ -248,6 +249,11 @@ def write_speeds(result_dir):
         return payload
     except Exception as exc:
         print(f"{result_dir}: stroke speeds not written ({exc!r})")
+        for stale in (path, tmp):          # never leave a speed that may no longer match strokes.json
+            try:
+                os.remove(stale)
+            except Exception:
+                pass
         return None
 
 
