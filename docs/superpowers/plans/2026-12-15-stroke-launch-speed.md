@@ -1379,3 +1379,53 @@ verified (counts), next = owner review/merge; internal accuracy note as above.
 git add docs/superpowers/plans/2026-12-15-stroke-launch-speed.md .ai/STATE.md
 git commit -m "Stroke speed: verification results and STATE.md"
 ```
+
+## Results (internal)
+
+Internal only: nothing here appears on a customer surface.
+
+**Tests (HEAD `47f7d1f`):** full pytest 3286 passed, 2 skipped, 0 failed (502 s); `node --test tests/js/*.test.mjs`
+624 passed, 0 failed.
+
+**Backfill on copies of 0009 and 0010** (`.speedcheck/`, read from `K:/kestrel/outputs`, nothing written there):
+
+| Group | 0009 strokes | With speed | Median km/h | p10-p90 | Published amateur range |
+|---|---|---|---|---|---|
+| smash | 10 | 4 | 120 | 109-130 | 150-300 |
+| clear | 21 | 13 | 169 | 123-270 | 100-200 |
+| drop | 23 | 17 | 87 | 55-171 | 50-120 |
+| net | 28 | 11 | 57 | 38-92 | under 50 |
+| lift | 19 | 8 | 116 | 91-167 | - |
+| serve | 23 | 8 | 142 | 110-186 | - |
+| drive | 2 | 0 | - | - | - |
+
+- 0009: 61 of 127 strokes have a speed (48 %). Most withheld strokes are `no_rally` (mainly serves before a
+  segment starts) and `last_shot`.
+- 0010: 0 of 105. The existing position check in `strategy/shots.py` (`positions_usable`) fails 0010's upper
+  side, so every shot lacks either the hitter's or the receiver's position (`no_position`). This is the same
+  limitation that thins the zone facts on 0003/0004.
+- Clear and drop medians sit inside their ranges; net is slightly high. Smash reads low (median 120 on 4
+  samples, and 3 more smashes fell below the 100 km/h band floor). The sample is too small to name a cause,
+  so no constant was changed. Candidates to look at with more labelled matches: smash hit-frame timing and the
+  receiver reach offset.
+- Accuracy against a reference speed: not measured (no footage with a speed reading).
+
+**Live check** (worktree server on port 5071, a scratch state folder with the `.speedcheck` copies and a local
+test account): on 0009 the label appears on the hitter's half after a hit with a speed (for example
+`272 公里/小时 · 高远球` on the lower half at 0:30) and hides outside every window; scrubbing backwards shows the
+stroke whose window holds the time; a new hit replaces the previous label; the toggle hides it and stays off after
+a reload; the list column and the stroke card show the same number. With 0010's file moved away the page shows no
+toggle, no column values and no speed row, and no error. No speed text in en or zh says validated, estimated or
+experimental (the words found on the page belong to the existing segment, landing and shuttle-path cards).
+
+**Deletion:** `app.py` `_delete_groups` removes every file in a match's outputs folder except `posture/` and
+`thumb.jpg` (both handled separately), so `stroke_speeds.json` goes with the match. No allow-list to change.
+
+**Changes made during execution (beyond the plan text):**
+- `activeSpeed` takes the latest stroke whose window holds the time and returns nothing when that stroke has no
+  speed, so a reply always clears the previous shot's label.
+- `.ws-speed-btn[hidden]{display:none;}` added: `.ws-ibtn` sets `display:grid`, which otherwise keeps the toggle
+  visible on runs without speeds.
+- The toggle's text comes from `ws.speed_unit`.
+- The floor-landing test expects frame 15, not 10: the track cleaner drops the first 5 points after a large
+  image jump, so `landing_frame` can lag a true touchdown by up to 5 frames on abrupt tracks.
