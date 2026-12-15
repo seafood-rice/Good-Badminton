@@ -274,15 +274,20 @@ class _LandingInputs:
                     return (float(p[0]), float(p[1]))
         return None
 
+    def floor_at(self, frame, end_sec, fps):
+        """``(landing, frame)`` of the terminal floor landing after the hit at ``frame``, or (None, None)."""
+        if not self.trajectory or not self.frame_h:
+            return None, None
+        last = int((end_sec + ev.LANDING_AFTER_END_SEC) * fps)
+        got = ev.floor_point_at(self.trajectory, frame + 1, last, fps, self.frame_h, self.h, self.static)
+        if not got or not ev.floor_plausible(got[0]):
+            return None, None
+        xy, at = got
+        return land.make(xy[0], xy[1], "floor"), at
+
     def floor(self, frame, end_sec, fps):
         """The terminal floor landing after the hit at ``frame`` (outcome E2), or None."""
-        if not self.trajectory or not self.frame_h:
-            return None
-        last = int((end_sec + ev.LANDING_AFTER_END_SEC) * fps)
-        xy = ev.floor_point(self.trajectory, frame + 1, last, fps, self.frame_h, self.h, self.static)
-        if not xy or not ev.floor_plausible(xy):
-            return None
-        return land.make(xy[0], xy[1], "floor")
+        return self.floor_at(frame, end_sec, fps)[0]
 
 
 def _drop_repeated_floors(rows):
@@ -291,6 +296,7 @@ def _drop_repeated_floors(rows):
     floors = [r for r in rows if r["landing"] and r["landing"]["source"] == "floor"]
     for i in ev.repeated([(r["landing"]["x"], r["landing"]["y"]) for r in floors]):
         floors[i]["landing"] = None
+        floors[i]["landing_frame"] = None
 
 
 # ------------------------------------------------------------------ the table
@@ -401,6 +407,9 @@ def build_shots(out_dir):
                 "link_broken": False, "last": k == len(hits) - 1,
                 "backhand": _attr(s, "backhand"), "around_head": _attr(s, "around_head"),
                 "landing": None,
+                "hitter_xy": [float(xy[0]), float(xy[1])] if xy else None,
+                "owner_unsure": s.get("owner_unsure") is True,
+                "landing_frame": None,
             })
         for k in range(len(rows) - 1):
             a, b = rows[k], rows[k + 1]
@@ -418,7 +427,7 @@ def build_shots(out_dir):
                 a["rushed_reply"] = (_dist(p_then, p_next) >= RUSH_M
                                      and b["time"] - a["time"] <= RUSH_SEC)
         if rows:
-            rows[-1]["landing"] = li.floor(hits[-1][1], seg["end_sec"], fps)
+            rows[-1]["landing"], rows[-1]["landing_frame"] = li.floor_at(hits[-1][1], seg["end_sec"], fps)
         shots.extend(rows)
         win = winners.get(seg["id"])
         rallies.append({"id": seg["id"], "winner_side": win[0] if win else None,

@@ -137,3 +137,15 @@ def test_repeated_floor_points_are_one_static_object():
     pts = [(2.0, 20.0), None, (2.1, 20.05), (5.0, 3.0), (2.0, 19.9), (5.0, 3.15)]
     assert ev.repeated(pts) == {0, 2, 4}            # three rallies at one spot; two is not enough
     assert ev.repeated([]) == set() and ev.repeated([None, None]) == set()
+
+
+def test_floor_point_at_returns_the_still_run_start_frame():
+    h = _h()
+    traj = {f: [100 + 10 * f, 200] for f in range(10)}            # flying
+    traj.update({f: [350, 1220] for f in range(10, 40)})          # still on the floor from frame 10
+    xy, frame = ev.floor_point_at(traj, 0, 39, 30.0, 1080, h)
+    assert xy == pytest.approx((3.0, 12.0))
+    assert xy == ev.floor_point(traj, 0, 39, 30.0, 1080, h)
+    assert frame == 15      # clean_track drops the first JUMP_RESET jump-rejected floor points (10..14)
+    assert ev.floor_point_at(traj, 0, 9, 30.0, 1080, h) is None
+    assert ev.floor_point_at(traj, 0, 39, 30.0, 1080, None) is None

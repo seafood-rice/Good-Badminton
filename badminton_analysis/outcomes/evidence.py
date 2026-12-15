@@ -89,8 +89,8 @@ def clean_track(trajectory, frames, frame_h, static_points=()):
     return kept
 
 
-def find_landing(points, fps, frame_h):
-    """Mean image point of the first still run of >= 0.25 s, or None."""
+def _still_run(points, fps, frame_h):
+    """``(first_frame, mean_x, mean_y)`` of the first still run of >= 0.25 s, or None."""
     if not points or not fps or fps <= 0:
         return None
     radius = STILL_RADIUS_FRAC * frame_h
@@ -104,9 +104,15 @@ def find_landing(points, fps, frame_h):
         span = points[j][0] - f0
         if span >= need and (j - i + 1) >= STILL_MIN_FILL * (span + 1):
             run = points[i:j + 1]
-            return (sum(p[1] for p in run) / len(run), sum(p[2] for p in run) / len(run))
+            return (int(f0), sum(p[1] for p in run) / len(run), sum(p[2] for p in run) / len(run))
         i += 1
     return None
+
+
+def find_landing(points, fps, frame_h):
+    """Mean image point of the first still run of >= 0.25 s, or None."""
+    run = _still_run(points, fps, frame_h)
+    return (run[1], run[2]) if run else None
 
 
 def load_trajectory(out_dir):
@@ -131,8 +137,8 @@ def load_trajectory(out_dir):
     return out
 
 
-def floor_point(trajectory, first_frame, last_frame, fps, frame_h, h, static_points=()):
-    """Court metres of the first still run of the cleaned track over ``first_frame..last_frame``, or None."""
+def floor_point_at(trajectory, first_frame, last_frame, fps, frame_h, h, static_points=()):
+    """``(court_xy, first_frame_of_the_still_run)`` over ``first_frame..last_frame``, or None."""
     if h is None or not frame_h:
         return None
     try:
@@ -140,8 +146,17 @@ def floor_point(trajectory, first_frame, last_frame, fps, frame_h, h, static_poi
     except (TypeError, ValueError, OverflowError):
         return None
     points = clean_track(trajectory, frames, frame_h, static_points)
-    image_xy = find_landing(points, fps, frame_h)
-    return to_court(h, image_xy) if image_xy else None
+    run = _still_run(points, fps, frame_h)
+    if not run:
+        return None
+    xy = to_court(h, (run[1], run[2]))
+    return (xy, run[0]) if xy else None
+
+
+def floor_point(trajectory, first_frame, last_frame, fps, frame_h, h, static_points=()):
+    """Court metres of the first still run of the cleaned track over ``first_frame..last_frame``, or None."""
+    got = floor_point_at(trajectory, first_frame, last_frame, fps, frame_h, h, static_points)
+    return got[0] if got else None
 
 
 def floor_plausible(xy):
