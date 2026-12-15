@@ -125,6 +125,7 @@ first check that failed, in this order:
 | `flight_time` | `T` is under 0.15 s or over 3.0 s |
 | `no_fit` | the solver did not converge |
 | `implausible` | the speed is outside its group's band (below) |
+| `no_rally` | the stroke lies outside every rally segment (no shot-table row) |
 
 Plausible launch bands (km/h): smash 100-450, clear 80-320, drop 40-260, drive 60-320, lift
 40-260, net 5-120, serve 20-220. These are named constants and may be tuned in the plan.
@@ -230,7 +231,7 @@ JSON served to accounts (`stroke_speeds.json`), tooltips, exports and the strate
 - **Solver:** simulate forward from known `v0` values (smash, clear, drop, lift, net shot), then
   `fit_launch` on the simulated endpoint and `T` must recover `|v0|` within 1 %. It returns `None`
   for unreachable inputs (for example 6 m in 0.05 s).
-- **Gates:** one test per `reason`, using a small synthetic `build_shots`-shaped table.
+- **Gates (and `no_rally`):** one test per `reason`, using a small synthetic `build_shots`-shaped table.
 - **File:** schema, one entry per stroke, frame order, no `validated` key; removed on a doubles run;
   rewritten by `rescore_reports` after a label change (an owner-relabelled `drop` to `smash` changes
   the band check); CLI backfill.

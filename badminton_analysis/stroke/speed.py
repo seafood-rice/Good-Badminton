@@ -121,3 +121,153 @@ def fit_launch(start, end, t):
 def launch_kmh(v0):
     """Launch speed of velocity ``v0`` (m/s components) in whole km/h."""
     return int(round(math.sqrt(sum(c * c for c in v0)) * 3.6))
+
+
+import argparse
+import json
+import os
+import sys
+
+FILE = "stroke_speeds.json"
+SCHEMA = 1
+MODEL = "drag_endpoint_v1"
+
+CONTACT_HEIGHT_M = {"smash": 2.6, "clear": 2.5, "drop": 2.4, "drive": 1.4, "serve": 1.0,
+                    "net": 1.0, "lift": 0.6}
+FLOOR_HEIGHT_M = 0.0
+BANDS_KMH = {"smash": (100, 450), "clear": (80, 320), "drop": (40, 260), "drive": (60, 320),
+             "lift": (40, 260), "net": (5, 120), "serve": (20, 220)}
+MIN_FLIGHT_S = 0.15
+MAX_FLIGHT_S = 3.0
+COURT_W, COURT_L, COURT_SLACK_M = 6.1, 13.4, 1.0
+
+
+def _none(reason, flight_s=None):
+    return {"speed_kmh": None, "flight_s": flight_s, "reason": reason}
+
+
+def _on_court(x, y):
+    return (-COURT_SLACK_M <= x <= COURT_W + COURT_SLACK_M
+            and -COURT_SLACK_M <= y <= COURT_L + COURT_SLACK_M)
+
+
+def shot_speed(row, nxt, fps):
+    """Launch speed of one ``build_shots`` row; ``nxt`` is the next row in its rally (None if last).
+
+    Gates run in the spec's order (section 3.4); the first that fails names the reason."""
+    group = row.get("group")
+    last = bool(row.get("last")) or nxt is None
+    if group not in CONTACT_HEIGHT_M or (not last and nxt.get("group") not in CONTACT_HEIGHT_M):
+        return _none("unknown_stroke")
+    if row.get("owner_unsure") or (not last and nxt.get("owner_unsure")):
+        return _none("owner_unsure")
+    landing = row.get("landing")
+    if last:
+        if not landing or row.get("landing_frame") is None:
+            return _none("last_shot")
+        end_frame, end_h = row["landing_frame"], FLOOR_HEIGHT_M
+    else:
+        if row.get("link_broken"):
+            return _none("link_broken")
+        end_frame, end_h = nxt.get("frame"), CONTACT_HEIGHT_M[nxt["group"]]
+    xy = row.get("hitter_xy")
+    if not xy or not landing or not _finite(xy[0], xy[1], landing.get("x"), landing.get("y")):
+        return _none("no_position")
+    if not _on_court(xy[0], xy[1]) or not _on_court(landing["x"], landing["y"]):
+        return _none("off_court")
+    if not fps or not _finite(end_frame, row.get("frame")):
+        return _none("flight_time")
+    flight = round((end_frame - row["frame"]) / fps, 3)
+    if not MIN_FLIGHT_S <= flight <= MAX_FLIGHT_S:
+        return _none("flight_time", flight)
+    fit = fit_launch((xy[0], xy[1], CONTACT_HEIGHT_M[group]),
+                     (landing["x"], landing["y"], end_h), flight)
+    if fit is None:
+        return _none("no_fit", flight)
+    kmh = launch_kmh(fit[0])
+    lo, hi = BANDS_KMH[group]
+    if not lo <= kmh <= hi:
+        return _none("implausible", flight)
+    return {"speed_kmh": kmh, "flight_s": flight, "reason": None}
+
+
+def build_payload(table, strokes):
+    """``stroke_speeds.json`` for ``strokes`` (the strokes.json list) from a ``build_shots`` table."""
+    fps = table.get("fps")
+    shots = table.get("shots") or []
+    by_frame = {}
+    for k, r in enumerate(shots):
+        nxt = None if r.get("last") or k + 1 >= len(shots) else shots[k + 1]
+        by_frame.setdefault(r.get("frame"), shot_speed(r, nxt, fps))
+    rows = []
+    for s in strokes if isinstance(strokes, list) else []:
+        if not isinstance(s, dict) or not _finite(s.get("frame")):
+            continue
+        frame = int(s["frame"])
+        res = by_frame.get(frame) or _none("no_rally")
+        rows.append({"frame": frame, "hitter": s.get("hitter"), **res})
+    rows.sort(key=lambda e: e["frame"])
+    return {"schema": SCHEMA, "model": MODEL, "fps": fps, "speeds": rows}
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _remove(path):
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+
+
+def write_speeds(result_dir):
+    """Write ``stroke_speeds.json`` for one result dir; the payload, or None (removed / not written).
+
+    Never raises: a doubles run or a missing / unreadable strokes.json removes a stale file."""
+    result_dir = str(result_dir)
+    path = os.path.join(result_dir, FILE)
+    try:
+        meta = _read(os.path.join(result_dir, "metadata.json")) or {}
+        doc = _read(os.path.join(result_dir, "strokes.json"))
+        strokes = doc.get("strokes") if isinstance(doc, dict) else None
+        if meta.get("match_format") == "doubles" or not isinstance(strokes, list):
+            _remove(path)
+            return None
+        from ..strategy.shots import build_shots
+        payload = build_payload(build_shots(result_dir), strokes)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        os.replace(tmp, path)
+        return payload
+    except Exception as exc:
+        print(f"{result_dir}: stroke speeds not written ({exc!r})")
+        return None
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Write stroke_speeds.json for analysed result dirs.")
+    p.add_argument("results", nargs="+")
+    p.add_argument("--debug", action="store_true", help="print every stroke's result")
+    a = p.parse_args(argv)
+    for d in a.results:
+        payload = write_speeds(d)
+        if payload is None:
+            print(f"{d}: no stroke speeds (doubles, no strokes.json, or an error)")
+            continue
+        n = sum(1 for e in payload["speeds"] if e["speed_kmh"] is not None)
+        print(f"{d}: {n} speeds of {len(payload['speeds'])} strokes")
+        if a.debug:
+            for e in payload["speeds"]:
+                print(json.dumps(e))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
