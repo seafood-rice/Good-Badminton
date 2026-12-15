@@ -53,6 +53,45 @@ export function createPlayer(opts = {}) {
   stage.appendChild(sigEl);
   stage.appendChild(msg);
 
+  // Shot speed overlay: a label on the hitter's half, painted from a caller-given function of the time.
+  const speedEl = h('div', { class: 'mono ws-speed', hidden: true, 'aria-hidden': 'true' });
+  speedEl.hidden = true;
+  stage.appendChild(speedEl);
+  let overlayFn = null;
+  let speedOn = true;
+  try { speedOn = store.get(PREF_KEYS.speedOverlay, '1') !== '0'; } catch (e) { /* storage unavailable: on */ }
+  const speedBtn = h('button', {
+    type: 'button', class: 'ws-ibtn ws-speed-btn', hidden: true,
+    'aria-pressed': speedOn ? 'true' : 'false',
+    'aria-label': t('ws.speed_toggle', lang), title: t('ws.speed_toggle', lang),
+    onclick: () => {
+      speedOn = !speedOn;
+      try { store.set(PREF_KEYS.speedOverlay, speedOn ? '1' : '0'); } catch (e) { /* this session only */ }
+      setAttr(speedBtn, 'aria-pressed', speedOn ? 'true' : 'false');
+      paintSpeed();
+    },
+  }, 'km/h');
+  speedBtn.hidden = true;
+
+  function paintSpeed() {
+    const cur = isNum(video.currentTime) ? video.currentTime : 0;
+    const v = overlayFn && speedOn ? overlayFn(cur) : null;
+    if (!v || !v.text) {
+      speedEl.hidden = true;
+      return;
+    }
+    setText(speedEl, v.text);
+    speedEl.classList.toggle('upper', v.side === 'upper');
+    speedEl.classList.toggle('lower', v.side !== 'upper');
+    speedEl.hidden = false;
+  }
+
+  function setOverlay(fn) {
+    overlayFn = typeof fn === 'function' ? fn : null;
+    speedBtn.hidden = !overlayFn;
+    paintSpeed();
+  }
+
   const playBtn = h('button', { type: 'button', class: 'ws-play', 'aria-label': t('ws.play', lang), onclick: () => togglePlay() }, '▶');
   const time = h('span', { class: 'mono ws-time' }, '0:00');
   const seek = h('input', { type: 'range', class: 'ws-seek', min: '0', max: '0', step: '0.1', value: '0', 'aria-label': t('ws.seek_aria', lang) });
@@ -170,6 +209,7 @@ export function createPlayer(opts = {}) {
     time,
     seek,
     vol,
+    speedBtn,
     theaterBtn,
     fsBtn,
   ]);
@@ -217,6 +257,13 @@ export function createPlayer(opts = {}) {
     paintTime();
   });
   video.addEventListener('timeupdate', paintTime);
+  video.addEventListener('timeupdate', paintSpeed);
+  video.addEventListener('seeked', paintSpeed);
+  // Frame-accurate repaint while playing, where the browser has it.
+  if (typeof video.requestVideoFrameCallback === 'function') {
+    const onFrame = () => { if (destroyed) return; paintSpeed(); video.requestVideoFrameCallback(onFrame); };
+    video.requestVideoFrameCallback(onFrame);
+  }
   video.addEventListener('play', paintPlay);
   video.addEventListener('pause', paintPlay);
 
@@ -291,6 +338,7 @@ export function createPlayer(opts = {}) {
     togglePlay,
     setMuted,
     setVolume,
+    setOverlay,
     get playersVideo() { return playersVideo; },
     destroy,
   };

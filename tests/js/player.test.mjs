@@ -174,3 +174,48 @@ test('player: Escape on the document leaves theater', () => {
     assert.equal(keydown.length, 0, 'released on destroy');
   } finally { removeEnv(); }
 });
+
+test('player overlay: hidden without a function; shows text on the hitter half; toggle saves', () => {
+  installEnv();
+  try {
+    const prefs = memPrefs();
+    const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs });
+    const find = (cls) => everything(p.el).find((e) => e.classList && e.classList.contains(cls));
+    const label = find('ws-speed');
+    const btn = find('ws-speed-btn');
+    assert.equal(btn.hidden, true, 'no overlay function: no toggle');
+    assert.equal(label.hidden, true);
+    p.setOverlay((t) => (t >= 1 && t < 2.5 ? { text: '214 km/h · SMASH', side: 'lower' } : null));
+    assert.equal(btn.hidden, false);
+    assert.equal(btn.getAttribute('aria-pressed'), 'true', 'on by default');
+    p.video.currentTime = 1.2;
+    p.video.dispatch('timeupdate');
+    assert.equal(label.hidden, false);
+    assert.equal(label.textContent, '214 km/h · SMASH');
+    assert.ok(label.classList.contains('lower'));
+    p.video.currentTime = 0.5;                 // scrub back before the hit
+    p.video.dispatch('seeked');
+    assert.equal(label.hidden, true);
+    p.video.currentTime = 1.5;
+    p.video.dispatch('seeked');
+    btn.dispatch('click');
+    assert.equal(label.hidden, true, 'toggled off');
+    assert.equal(prefs.m.get('kestrel_speed_overlay'), '0');
+    assert.equal(btn.getAttribute('aria-pressed'), 'false');
+    p.setOverlay(null);
+    assert.equal(btn.hidden, true);
+    p.destroy();
+  } finally { removeEnv(); }
+});
+
+test('player overlay: a saved "off" is restored', () => {
+  installEnv();
+  try {
+    const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs: memPrefs({ kestrel_speed_overlay: '0' }) });
+    p.setOverlay(() => ({ text: '100 km/h', side: 'upper' }));
+    const label = everything(p.el).find((e) => e.classList && e.classList.contains('ws-speed'));
+    p.video.dispatch('timeupdate');
+    assert.equal(label.hidden, true);
+    p.destroy();
+  } finally { removeEnv(); }
+});
