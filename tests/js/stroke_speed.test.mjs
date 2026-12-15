@@ -28,7 +28,7 @@ test('buildWorkspaceModel: joins speedKmh by frame; missing file = all null', ()
   assert.deepEqual(bare.strokes.map((s) => s.speedKmh), [null, null, null]);
 });
 
-test('activeSpeed: window [hit, hit + 1.5 s), latest hit wins, null speeds skipped', () => {
+test('activeSpeed: window [hit, hit + 1.5 s); the latest containing stroke decides, null if it has no speed', () => {
   const list = [
     { i: 1, time: 1.0, speedKmh: 214 },
     { i: 2, time: 2.0, speedKmh: null },
@@ -37,13 +37,23 @@ test('activeSpeed: window [hit, hit + 1.5 s), latest hit wins, null speeds skipp
   assert.equal(M.SPEED_SHOW_SEC, 1.5);
   assert.equal(M.activeSpeed(list, 0.99), null);
   assert.equal(M.activeSpeed(list, 1.0).i, 1);
-  assert.equal(M.activeSpeed(list, 2.1).i, 1);   // stroke 2 has no speed
+  assert.equal(M.activeSpeed(list, 2.1), null);  // stroke 2 has no speed and supersedes stroke 1
   assert.equal(M.activeSpeed(list, 2.3).i, 3);   // overlaps stroke 1's window: latest wins
   assert.equal(M.activeSpeed(list, 3.69).i, 3);
   assert.equal(M.activeSpeed(list, 3.7), null);
   assert.equal(M.activeSpeed(list, 1.2, 0), null);
   assert.equal(M.activeSpeed(null, 1.0), null);
   assert.equal(M.activeSpeed(list, NaN), null);
+});
+
+test('activeSpeed: a later stroke with a speed supersedes an earlier one inside its window', () => {
+  const list = [
+    { i: 1, time: 1.0, speedKmh: 214 },
+    { i: 2, time: 1.2, speedKmh: 150 },
+  ];
+  assert.equal(M.activeSpeed(list, 1.1).i, 1);
+  assert.equal(M.activeSpeed(list, 1.3).i, 2);
+  assert.equal(M.activeSpeed(list, 2.6).i, 2);   // stroke 1's window ended at 2.5; stroke 2's runs to 2.7
 });
 
 test('pref key and strings exist in both languages, with no validation wording', () => {

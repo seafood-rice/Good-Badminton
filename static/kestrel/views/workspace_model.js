@@ -43,15 +43,18 @@ export function speedByFrame(doc) {
   return out;
 }
 
-/** The stroke whose speed shows at `timeSec`: hit <= t < hit + windowSec, latest hit first; else null. */
+/**
+ * The stroke whose speed shows at `timeSec`: the latest stroke whose window [hit, hit + windowSec) contains t.
+ * A later stroke with no speed supersedes an earlier one, so this returns null then; null too when nothing applies.
+ */
 export function activeSpeed(strokes, timeSec, windowSec = SPEED_SHOW_SEC) {
   if (!Array.isArray(strokes) || !isNum(timeSec) || !(windowSec > 0)) return null;
-  let best = null;
+  let latest = null;
   for (const s of strokes) {
-    if (!s || !isNum(s.speedKmh) || !isNum(s.time)) continue;
-    if (s.time <= timeSec && timeSec < s.time + windowSec && (!best || s.time > best.time)) best = s;
+    if (!s || !isNum(s.time)) continue;
+    if (s.time <= timeSec && timeSec < s.time + windowSec && (!latest || s.time > latest.time)) latest = s;
   }
-  return best;
+  return latest && isNum(latest.speedKmh) ? latest : null;
 }
 
 const round2 = (x) => Math.round(x * 100) / 100;
