@@ -546,6 +546,7 @@ class BadmintonAnalysisSystem:
             self._withhold_singles_outputs_for_doubles()
         else:
             labels = self._run_stroke_classification()
+            self._write_stroke_speeds()
             if self.analyze_technique:
                 self._run_technique_analysis(labels)
         self._run_doubles_stage(fps, self._doubles_frames)
@@ -1549,7 +1550,7 @@ class BadmintonAnalysisSystem:
         # training_plan.json is generated from technique_summary.json and cached:
         # a singles run's plan would otherwise be served beside "technique withheld".
         for name in ("strokes.json", "strokes.jsonl", "technique_summary.json",
-                     "training_plan.json"):
+                     "training_plan.json", "stroke_speeds.json"):
             try:
                 os.remove(os.path.join(self.save_dir, name))
             except FileNotFoundError:
@@ -1865,6 +1866,17 @@ class BadmintonAnalysisSystem:
         except Exception as exc:
             print(f"strokes.json could not be written: {exc!r}")
         return labels
+
+    def _write_stroke_speeds(self):
+        """stroke_speeds.json from the classified (owner-corrected) strokes; never fatal."""
+        try:
+            from .stroke import speed
+            payload = speed.write_speeds(self.save_dir)
+            if payload is not None:
+                n = sum(1 for e in payload["speeds"] if e["speed_kmh"] is not None)
+                print(f"Stroke speeds: {n} of {len(payload['speeds'])} strokes -> {speed.FILE}")
+        except Exception as exc:
+            print(f"Stroke speeds could not be written: {exc!r}")
 
     def _apply_owner_stroke_labels(self):
         """Re-apply the owner's stroke corrections to the fresh strokes.json; never fatal."""

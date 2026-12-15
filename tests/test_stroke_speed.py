@@ -202,3 +202,44 @@ def test_cli_backfills_and_reports(tmp_path, capsys):
     assert SP.main([str(a), str(b)]) == 0
     assert (a / "stroke_speeds.json").exists() and (b / "stroke_speeds.json").exists()
     assert "speeds of 4 strokes" in capsys.readouterr().out
+
+
+from badminton_analysis.stroke import relabel
+
+
+def test_rescore_reports_rewrites_speeds_after_a_retype(tmp_path):
+    out = make_run(tmp_path, [(1.0, "lower", "long_serve", "serve"),
+                              (2.2, "upper", "drop", "drop"),
+                              (3.4, "upper", "lift", "lift")])   # same side twice: link broken
+    write_speeds(out)
+    before = json.loads((out / "stroke_speeds.json").read_text(encoding="utf-8"))
+    doc = json.loads((out / "strokes.json").read_text())
+    doc["strokes"][2]["hitter"] = "lower"                       # owner fixes the hitter
+    (out / "strokes.json").write_text(json.dumps(doc))
+    relabel.rescore_reports(out)                                # no posture reports: returns 0
+    after = json.loads((out / "stroke_speeds.json").read_text(encoding="utf-8"))
+    assert before["speeds"][1]["reason"] == "link_broken"
+    assert after["speeds"][1]["reason"] != "link_broken"
+
+
+def test_rescore_reports_survives_a_speed_error(tmp_path, monkeypatch):
+    out = make_run(tmp_path, RALLY)
+    monkeypatch.setattr(SP, "build_payload", lambda *a: 1 / 0)
+    assert relabel.rescore_reports(out) == 0
+    assert not (out / "stroke_speeds.json").exists()
+
+
+def test_relabel_doubles_removes_speeds(tmp_path):
+    out = make_run(tmp_path, RALLY, fmt="doubles")
+    (out / "stroke_speeds.json").write_text("{}")
+    relabel.relabel(str(out), weights=None, labels_dir=None)
+    assert not (out / "stroke_speeds.json").exists()
+
+
+def test_system_withhold_list_includes_speeds(tmp_path):
+    from badminton_analysis.system import BadmintonAnalysisSystem
+    sysobj = BadmintonAnalysisSystem.__new__(BadmintonAnalysisSystem)
+    sysobj.save_dir = str(tmp_path)
+    (tmp_path / "stroke_speeds.json").write_text("{}")
+    sysobj._withhold_singles_outputs_for_doubles()
+    assert not (tmp_path / "stroke_speeds.json").exists()
