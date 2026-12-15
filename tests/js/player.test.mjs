@@ -219,3 +219,16 @@ test('player overlay: a saved "off" is restored', () => {
     p.destroy();
   } finally { removeEnv(); }
 });
+
+test('player overlay: the toggle label is i18n text and its [hidden] state is styled to hide', async () => {
+  installEnv();
+  try {
+    const p = createPlayer({ files: ['/a.mp4'], lang: 'zh', prefs: memPrefs() });
+    const btn = everything(p.el).find((e) => e.classList && e.classList.contains('ws-speed-btn'));
+    assert.equal(btn.textContent, '公里/小时');
+    p.destroy();
+  } finally { removeEnv(); }
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../static/kestrel/widgets.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ws-speed-btn\[hidden\]\s*\{\s*display:\s*none/, '.ws-ibtn display:grid would otherwise override [hidden]');
+});

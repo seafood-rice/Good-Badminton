@@ -70,7 +70,7 @@ export function createPlayer(opts = {}) {
       setAttr(speedBtn, 'aria-pressed', speedOn ? 'true' : 'false');
       paintSpeed();
     },
-  }, 'km/h');
+  }, t('ws.speed_unit', lang));
   speedBtn.hidden = true;
 
   function paintSpeed() {
