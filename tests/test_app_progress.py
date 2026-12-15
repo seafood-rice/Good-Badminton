@@ -38,6 +38,11 @@ def test_progress_message_frames():
     assert msg == "分析中... 3/9 帧"
 
 
+def test_progress_message_names_the_shuttle_pass():
+    msg = webapp._progress_message({"stage": "tracking_shuttle", "current_frame": 5, "total_frames": 9})
+    assert "pass 1 of 2" in msg and "5/9" in msg
+
+
 def test_progress_message_doubles_substages():
     msg = webapp._progress_message({"stage": "visualizing", "substage": "doubles_video",
                                     "current_frame": 120, "total_frames": 600})
