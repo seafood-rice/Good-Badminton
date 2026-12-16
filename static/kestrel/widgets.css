@@ -390,10 +390,25 @@ body.ws-theater-open{overflow:hidden;}
 .ws-tag.accent{color:#FF8A6B;}
 .ws-tag-r{position:absolute;top:14px;right:14px;font-size:11px;letter-spacing:.06em;color:#C7CCD4;pointer-events:none;}
 .ws-tag-r[hidden]{display:none;}
-.ws-speed{position:absolute;left:14px;background:rgba(10,12,15,.72);color:#fff;font-size:15px;font-weight:600;padding:6px 12px;border-radius:8px;pointer-events:none;}
-.ws-speed.upper{top:52px;}
-.ws-speed.lower{bottom:14px;}
-.ws-speed[hidden]{display:none;}
+/* Rally speed strip: one fixed corner, a chip per hit; the newest is largest, earlier hits step back. Bottom right:
+   the analysed video burns player stats into its left side. */
+.ws-sp-strip{position:absolute;right:14px;bottom:14px;max-width:calc(100% - 28px);display:flex;align-items:flex-end;justify-content:flex-end;gap:6px;pointer-events:none;
+  --sp-lower:#FF8A6B;--sp-upper:#7FC8D6;}
+.ws-sp-strip[hidden]{display:none;}
+.ws-sp-chip{display:flex;flex-direction:column;gap:2px;min-width:44px;padding:5px 9px 6px;border-radius:8px;background:rgba(10,12,15,.78);
+  box-shadow:inset 0 -2px 0 var(--sp-tone);color:#fff;opacity:.62;
+  transition:opacity 120ms cubic-bezier(.23,1,.32,1),transform 120ms cubic-bezier(.23,1,.32,1);}
+.ws-sp-chip.lower{--sp-tone:var(--sp-lower);}
+.ws-sp-chip.upper{--sp-tone:var(--sp-upper);}
+.ws-sp-chip.newest{opacity:1;}
+.ws-sp-chip.top{outline:1px solid rgba(255,255,255,.7);outline-offset:-1px;}
+@starting-style{.ws-sp-chip{opacity:0;transform:translateX(4px);}}
+.ws-sp-strip.still .ws-sp-chip{transition:none;}
+.ws-sp-v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;line-height:1.1;}
+.ws-sp-chip.newest .ws-sp-v{font-size:22px;}
+.ws-sp-sub{font-size:11px;line-height:1.2;color:#C7CCD4;white-space:nowrap;}
+.ws-sp-more{align-self:center;font-size:12px;color:#C7CCD4;padding:0 2px;}
+@media (prefers-reduced-motion:reduce){@starting-style{.ws-sp-chip{transform:none;}}}
 .ws-speed-btn[hidden]{display:none;}
 .ws-ibtn.ws-speed-btn{font-family:var(--font-mono);font-size:11px;width:auto;padding:0 8px;white-space:nowrap;}
 .ws-speed-row{display:flex;gap:10px;align-items:baseline;margin:6px 0;}
@@ -403,7 +418,18 @@ body.ws-theater-open{overflow:hidden;}
 .ws-play{width:40px;height:40px;border:0;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;cursor:pointer;font-size:13px;}
 .ws-ctl button:disabled,.ws-ctl input:disabled{opacity:.4;cursor:default;}
 .ws-time{font-size:13px;color:var(--ink2);white-space:nowrap;}
-.ws-seek{flex:1 1 120px;min-width:80px;accent-color:var(--accent);}
+.ws-seek-wrap{position:relative;flex:1 1 120px;min-width:80px;display:flex;align-items:center;}
+.ws-seek{flex:1 1 auto;width:100%;min-width:0;accent-color:var(--accent);}
+/* Speed ticks above the seek bar; 8px inset matches the range thumb so a tick sits where the thumb would. */
+.ws-marks{position:absolute;left:8px;right:8px;bottom:calc(100% + 1px);height:14px;}
+.ws-marks[hidden]{display:none;}
+.ws-mark{position:absolute;bottom:0;width:3px;margin-left:-1.5px;padding:0;border:0;border-radius:1px;cursor:pointer;background:var(--accent);}
+.ws-mark.upper{background:var(--cyan);}
+.ws-mark::before{content:'';position:absolute;left:-4px;right:-4px;top:-4px;bottom:-2px;}
+.ws-mark:hover,.ws-mark:focus-visible{filter:brightness(1.25);}
+.ws-mark-tip{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font-size:11.5px;padding:4px 8px;border-radius:6px;
+  background:rgba(10,12,15,.9);color:#fff;pointer-events:none;z-index:2;}
+.ws-mark-tip[hidden]{display:none;}
 .ws-vol{display:inline-flex;align-items:center;gap:6px;}
 .ws-vol-range{width:84px;accent-color:var(--accent);}
 @media (max-width:560px){.ws-vol-range{display:none;}}

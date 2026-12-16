@@ -23,11 +23,12 @@ the analysed video at each hit.
 1. A completed singles analysis writes `outputs/<stem>/stroke_speeds.json` (section 4).
 2. Saving owner stroke corrections, and the relabel job, rewrite it from the corrected strokes.
 3. `python -m badminton_analysis.stroke.speed outputs/<stem> [...]` backfills older runs.
-4. In the match page player, for about 1.5 s after each hit with a speed, a label such as
-   `214 km/h` appears on the hitter's half of the video. A toggle hides it, and the choice is kept.
+4. In the match page player, a rally strip in one fixed corner of the video shows a chip per hit
+   of the rally being played (section 5.2), and a tick per hit with a speed sits above the seek
+   bar. A toggle hides both, and the choice is kept.
 5. The selected-stroke card and the stroke list show the speed for strokes that have one.
 6. No customer-visible surface says the speed is unvalidated, estimated or experimental.
-7. Unit tests for the solver, gates and file (Python) and for the overlay timing (node) pass. The
+7. Unit tests for the solver, gates and file (Python) and for the rally strip and marks (node) pass. The
    full pytest suite and `node --test tests/js/*.test.mjs` pass.
 
 ### Out of scope (deferred)
@@ -179,22 +180,51 @@ Plausible launch bands (km/h): smash 100-450, clear 80-320, drop 40-260, drive 6
 the same place `strokes.json` is re-read today. The pure model (`workspace_model.js`) joins speeds
 onto strokes by frame as `speedKmh` (number or `null`).
 
-### 5.2 Overlay
+### 5.2 Rally strip and seek-bar marks
 
-- The player widget (`widgets/player.js`) gets an overlay layer above the video, in the same frame
-  as the existing tags.
-- A pure helper `activeSpeed(speeds, timeSec, fps)` returns the stroke whose hit is in
-  `[hit, hit + 1.5 s)` and has a speed. If two overlap, the latest hit wins. It is driven from the
-  video's `timeupdate` and seek events, and from `requestVideoFrameCallback` where the browser has
-  it, for tighter timing.
-- The label text is `214 km/h` in a mono face, with the stroke name after it when known
-  (`214 km/h · SMASH`, localised). It sits in the top band of the video for the upper hitter and the
-  bottom band for the lower hitter, left-aligned, using existing tokens (`tokens.css`) with text
-  contrast of at least 4.5:1 over a scrim. It shows and hides instantly
-  (no fade).
+Revised 2026-12-16 (owner choice: rally strip plus timeline marks). The first design, one label
+replaced at each hit, was hard to read in fast exchanges: on 0009 the median gap between shots is
+1.0 s and 37 % of gaps are under 0.8 s, so one label in five was gone within 0.6 s, and it jumped
+between the two halves of the video.
+
+**Rally strip (in the video)**
+
+- One fixed place: the bottom-right corner of the player stage (so it also shows in theater and full
+  screen; the analysed video burns player stats into its left side), above a scrim, white text at
+  least 4.5:1. The newest chip is at the right end.
+- A pure helper `rallyStrip(strokes, rallies, timeSec)` (`workspace_model.js`) returns the hits of
+  the rally being played, up to `timeSec`: the last hit's rally (`rallyId`), kept until 1.5 s after
+  the later of the rally end and its last hit (`STRIP_KEEP_SEC`). A hit outside every rally groups
+  with neighbours less than 3 s apart and clears 3 s after the last (`STRIP_GAP_SEC`).
+- Each hit is a chip: the speed in a mono tabular face, the stroke name under it, a bottom edge in
+  the hitter's colour (lower = accent, upper = cyan, as in the landing map). A hit with no speed
+  shows `–`, so the order of the exchange stays readable. The newest chip is larger (22 px against
+  15 px) and at full strength; earlier chips are dimmed. The newest chip with a speed carries the
+  unit (`km/h · Smash`).
+- The rally's fastest hit (the first on a tie) gets a thin outline, only when two or more hits have
+  a speed.
+- At most 6 chips (`STRIP_MAX`), with `+N` in front for earlier hits; 3 when the stage is under
+  480 px wide.
+- Motion: a new chip enters with opacity and a 4 px slide over 120 ms (strong ease-out), during
+  play only. While paused or seeking, chips appear with no motion. Reduced motion keeps only the
+  fade. Chips are kept by key across repaints, so only a new hit animates.
+- Driven from the video's `timeupdate`, seek, play and pause events, and from
+  `requestVideoFrameCallback` where the browser has it; the DOM changes only when the strip does.
+
+**Seek-bar marks**
+
+- A thin track above the seek bar with one tick per hit that has a speed (`speedMarks(strokes)`),
+  height by speed (full at 300 km/h), colour by hitter. The track is inset 8 px to line up with the
+  range thumb.
+- Hovering a tick shows `214 km/h · Smash · 0:42`; clicking jumps to 0.4 s before the hit. Ticks
+  are out of the Tab order (the stroke list already gives keyboard access to every hit).
+
+**Toggle**
+
 - A **Speed** toggle button in the player's control row has `aria-pressed`, is on by default and is
-  stored under a new pref key `speedOverlay: 'kestrel_speed_overlay'`. When off, nothing is drawn.
-- A doubles run, or a run with no file, shows no toggle.
+  stored under the pref key `speedOverlay: 'kestrel_speed_overlay'`. When off, neither the strip
+  nor the marks are drawn.
+- A doubles run, or a run with no file, shows no toggle, strip or marks.
 
 ### 5.3 Stroke card and list
 
@@ -206,8 +236,8 @@ onto strokes by frame as `speedKmh` (number or `null`).
 
 ### 5.4 Text (`core/i18n.js`, en + zh)
 
-Only `ws.speed` (Speed / 速度), `ws.speed_unit` (km/h / 公里/小时) and `ws.speed_toggle` (Show
-shot speed / 显示击球速度). No text about accuracy, estimates or validation.
+Only `ws.speed` (Speed / 速度), `ws.speed_unit` (km/h / 公里/小时), `ws.speed_toggle` (Show
+shot speed / 显示击球速度) and `ws.speed_marks` (Shot speeds / 击球速度, the marks' group label). No text about accuracy, estimates or validation.
 
 ## 6. Access
 
@@ -237,8 +267,10 @@ JSON served to accounts (`stroke_speeds.json`), tooltips, exports and the strate
   the band check); CLI backfill.
 - **`build_shots`:** `hitter_xy` is present and existing fields are unchanged (existing strategy
   tests keep passing).
-- **JS (node):** `activeSpeed` window edges (exactly at the hit, at 1.5 s, overlapping hits, null
-  speed skipped); the model joins by frame; the toggle pref round-trips.
+- **JS (node):** `rallyStrip` (rally boundaries, the 1.5 s keep, a last hit after the rally end, the
+  no-rally gap rule, the 6-chip cap, `–` chips, the fastest hit) and `speedMarks`; the player keeps
+  chips by key, is still while paused or seeking, caps narrow stages at 3, places and seeks ticks;
+  the model joins by frame; the toggle pref round-trips.
 
 ### 8.2 Internal validation (never shown to customers)
 
@@ -263,8 +295,8 @@ JSON served to accounts (`stroke_speeds.json`), tooltips, exports and the strate
 | `badminton_analysis/system.py` | write after classification; withhold list for doubles |
 | `badminton_analysis/stroke/relabel.py` | `rescore_reports` rewrites speeds |
 | `static/kestrel/views/workspace.js`, `workspace_model.js` | load, join, card row, list column |
-| `static/kestrel/widgets/player.js` | overlay layer and Speed toggle |
-| `static/kestrel/core/prefs.js`, `core/i18n.js` | pref key; three strings |
+| `static/kestrel/widgets/player.js` | rally strip, seek-bar marks and Speed toggle |
+| `static/kestrel/core/prefs.js`, `core/i18n.js` | pref key; four strings |
 | `tests/test_stroke_speed.py`, `tests/js/stroke_speed.test.mjs` | new tests |
 
 Overlap (`scripts/ai_overlap.py`, 2026-12-15): `claude/stroke-timeline-mismatch-2bfb29` touches

@@ -175,31 +175,40 @@ test('player: Escape on the document leaves theater', () => {
   } finally { removeEnv(); }
 });
 
-test('player overlay: hidden without a function; shows text on the hitter half; toggle saves', () => {
+const chip = (key, value, extra = {}) => ({ key, value, sub: 'clear', tone: 'lower', newest: false, top: false, ...extra });
+
+test('player strip: hidden without a function; one chip per hit, newest and top marked; toggle saves', () => {
   installEnv();
   try {
     const prefs = memPrefs();
     const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs });
     const find = (cls) => everything(p.el).find((e) => e.classList && e.classList.contains(cls));
-    const label = find('ws-speed');
+    const strip = find('ws-sp-strip');
     const btn = find('ws-speed-btn');
     assert.equal(btn.hidden, true, 'no overlay function: no toggle');
-    assert.equal(label.hidden, true);
-    p.setOverlay((t) => (t >= 1 && t < 2.5 ? { text: '214 km/h · SMASH', side: 'lower' } : null));
+    assert.equal(strip.hidden, true);
+    p.setOverlay((t) => (t >= 1 && t < 5 ? {
+      items: [chip(30, '214', { top: true }), chip(48, '–', { tone: 'upper', newest: true })], more: 2,
+    } : null));
     assert.equal(btn.hidden, false);
     assert.equal(btn.getAttribute('aria-pressed'), 'true', 'on by default');
     p.video.currentTime = 1.2;
     p.video.dispatch('timeupdate');
-    assert.equal(label.hidden, false);
-    assert.equal(label.textContent, '214 km/h · SMASH');
-    assert.ok(label.classList.contains('lower'));
+    assert.equal(strip.hidden, false);
+    const chips = strip.children.filter((c) => c.classList.contains('ws-sp-chip'));
+    assert.equal(chips.length, 2);
+    assert.match(chips[0].textContent, /214/);
+    assert.ok(chips[0].classList.contains('top') && chips[0].classList.contains('lower'));
+    assert.ok(chips[1].classList.contains('newest') && chips[1].classList.contains('upper'));
+    assert.ok(!chips[0].classList.contains('newest'));
+    assert.equal(find('ws-sp-more').textContent, '+2');
     p.video.currentTime = 0.5;                 // scrub back before the hit
     p.video.dispatch('seeked');
-    assert.equal(label.hidden, true);
+    assert.equal(strip.hidden, true);
     p.video.currentTime = 1.5;
     p.video.dispatch('seeked');
     btn.dispatch('click');
-    assert.equal(label.hidden, true, 'toggled off');
+    assert.equal(strip.hidden, true, 'toggled off');
     assert.equal(prefs.m.get('kestrel_speed_overlay'), '0');
     assert.equal(btn.getAttribute('aria-pressed'), 'false');
     p.setOverlay(null);
@@ -208,14 +217,83 @@ test('player overlay: hidden without a function; shows text on the hitter half; 
   } finally { removeEnv(); }
 });
 
-test('player overlay: a saved "off" is restored', () => {
+test('player strip: chips are reused by key; still while paused or seeking; narrow stages show the last 3', () => {
+  installEnv();
+  try {
+    let items = [chip(1, '100'), chip(2, '110', { newest: true })];
+    const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs: memPrefs() });
+    const strip = everything(p.el).find((e) => e.classList && e.classList.contains('ws-sp-strip'));
+    const stage = everything(p.el).find((e) => e.classList && e.classList.contains('ws-stage'));
+    p.setOverlay(() => ({ items, more: 0 }));
+    const kids = () => strip.children.filter((c) => c.classList.contains('ws-sp-chip'));
+    const first = kids()[0];
+    assert.ok(strip.classList.contains('still'), 'paused: no entry motion');
+    p.video.paused = false;
+    items = [chip(1, '100'), chip(2, '110'), chip(3, '120', { newest: true })];
+    p.video.dispatch('timeupdate');
+    assert.equal(kids().length, 3);
+    assert.equal(kids()[0], first, 'an existing chip is kept, so only the new one enters');
+    assert.ok(!kids()[1].classList.contains('newest'), 'the previous newest steps back');
+    assert.ok(!strip.classList.contains('still'), 'playing: the new chip may enter with motion');
+    p.video.seeking = true;
+    p.video.dispatch('seeked');
+    assert.ok(strip.classList.contains('still'));
+    p.video.seeking = false;
+    items = [1, 2, 3, 4, 5].map((k) => chip(k, String(k), { newest: k === 5 }));
+    stage.clientWidth = 400;
+    p.video.dispatch('timeupdate');
+    assert.deepEqual(kids().map((c) => c.getAttribute('data-key')), ['3', '4', '5']);
+    assert.equal(strip.children.find((c) => c.classList.contains('ws-sp-more')).textContent, '+2');
+    p.destroy();
+  } finally { removeEnv(); }
+});
+
+test('player strip: a saved "off" is restored', () => {
   installEnv();
   try {
     const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs: memPrefs({ kestrel_speed_overlay: '0' }) });
-    p.setOverlay(() => ({ text: '100 km/h', side: 'upper' }));
-    const label = everything(p.el).find((e) => e.classList && e.classList.contains('ws-speed'));
+    p.setOverlay(() => ({ items: [chip(1, '100', { newest: true })], more: 0 }));
+    p.setMarks([{ time: 10, level: 0.5, tone: 'lower', label: '100 km/h' }]);
+    const strip = everything(p.el).find((e) => e.classList && e.classList.contains('ws-sp-strip'));
+    const marks = everything(p.el).find((e) => e.classList && e.classList.contains('ws-marks'));
+    p.video.duration = 100;
+    p.video.dispatch('durationchange');
     p.video.dispatch('timeupdate');
-    assert.equal(label.hidden, true);
+    assert.equal(strip.hidden, true);
+    assert.equal(marks.hidden, true);
+    p.destroy();
+  } finally { removeEnv(); }
+});
+
+test('player marks: a tick per hit above the seek bar; hover shows its label; click jumps just before the hit', () => {
+  installEnv();
+  try {
+    const p = createPlayer({ files: ['/a.mp4'], lang: 'en', prefs: memPrefs() });
+    const find = (cls) => everything(p.el).find((e) => e.classList && e.classList.contains(cls));
+    const marks = find('ws-marks');
+    assert.equal(marks.hidden, true, 'no marks yet');
+    p.setMarks([{ time: 42, level: 0.7, tone: 'lower', label: '214 km/h · Smash · 0:42' }, { time: 80, level: 0.3, tone: 'upper', label: '90 km/h' }]);
+    assert.equal(marks.hidden, true, 'no duration yet');
+    p.video.duration = 100;
+    p.video.dispatch('durationchange');
+    assert.equal(marks.hidden, false);
+    assert.equal(marks.getAttribute('aria-label'), 'Shot speeds');
+    const ticks = marks.children.filter((c) => c.classList.contains('ws-mark'));
+    assert.equal(ticks.length, 2);
+    assert.equal(ticks[0].style.left, '42%');
+    assert.ok(ticks[0].classList.contains('lower') && ticks[1].classList.contains('upper'));
+    assert.equal(ticks[0].getAttribute('aria-label'), '214 km/h · Smash · 0:42');
+    const tip = find('ws-mark-tip');
+    ticks[0].dispatch('pointerenter');
+    assert.equal(tip.hidden, false);
+    assert.equal(tip.textContent, '214 km/h · Smash · 0:42');
+    ticks[0].dispatch('pointerleave');
+    assert.equal(tip.hidden, true);
+    p.video.readyState = 1;
+    ticks[0].dispatch('click');
+    assert.ok(Math.abs(p.video.currentTime - 41.6) < 1e-9);
+    p.setMarks(null);
+    assert.equal(marks.hidden, true);
     p.destroy();
   } finally { removeEnv(); }
 });

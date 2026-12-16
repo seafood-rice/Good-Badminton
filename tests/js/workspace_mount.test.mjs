@@ -639,6 +639,27 @@ test('shot speed: list column, inspector row and player toggle from stroke_speed
     // the page has other unrelated "Estimate" copy (landing); check the speed surfaces only
     const speedText = [container.querySelector('.ws-insp .ws-speed-row').textContent, container.querySelector('.ws-list').textContent].join(' ');
     assert.doesNotMatch(speedText, /validat|estimat/i);
+    // rally strip in the video: the hit at frame 30 (1.0 s) and, once played, the next hit with no speed as '–'
+    const video = container.querySelector('video');
+    const strip = container.querySelector('.ws-sp-strip');
+    video.currentTime = 1.1;
+    video.dispatch('timeupdate');
+    assert.equal(strip.hidden, false);
+    assert.match(strip.textContent, /214/);
+    assert.match(strip.textContent, /km\/h/, 'the newest chip carries the unit');
+    video.currentTime = 2.05;
+    video.dispatch('timeupdate');
+    const chips = strip.querySelectorAll('.ws-sp-chip');
+    assert.equal(chips.length, 2);
+    assert.match(chips[1].textContent, /–/);
+    assert.ok(chips[1].classList.contains('newest'));
+    // seek-bar marks: one tick, for the hit that has a speed
+    video.duration = 60;
+    video.dispatch('durationchange');
+    const ticks = container.querySelectorAll('.ws-mark');
+    assert.equal(ticks.length, 1);
+    assert.match(ticks[0].getAttribute('aria-label'), /^214 km\/h · .* · 0:01$/);
+    assert.doesNotMatch(strip.textContent + ticks[0].getAttribute('aria-label'), /validat|estimat|approx/i);
   }, { routes });
 });
 

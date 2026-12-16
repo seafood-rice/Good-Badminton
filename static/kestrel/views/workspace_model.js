@@ -30,8 +30,12 @@ export function setsSide(sets) {
   return wins[0] === wins[1] ? null : wins[0] > wins[1] ? 0 : 1;
 }
 
-/** How long the player shows a stroke's speed after its hit, seconds. */
-export const SPEED_SHOW_SEC = 1.5;
+/** Rally speed strip: kept this long after the rally ends (or its last hit, if later), seconds. */
+export const STRIP_KEEP_SEC = 1.5;
+/** With no rally to hold a hit, hits less than this apart share a strip, which clears this long after the last. */
+export const STRIP_GAP_SEC = 3;
+/** At most this many chips; earlier hits are counted in `more`. */
+export const STRIP_MAX = 6;
 
 /** stroke_speeds.json -> Map(frame -> km/h) of the strokes that have a speed. */
 export function speedByFrame(doc) {
@@ -44,17 +48,48 @@ export function speedByFrame(doc) {
 }
 
 /**
- * The stroke whose speed shows at `timeSec`: the latest stroke whose window [hit, hit + windowSec) contains t.
- * A later stroke with no speed supersedes an earlier one, so this returns null then; null too when nothing applies.
+ * The player's rally speed strip at `timeSec`: the hits of the rally being played, up to that moment.
+ * strokes: workspace model strokes ({time, hitter, speedKmh, rallyId, ...}); rallies: [{id, end}].
+ * A hit with a rallyId keeps the strip until STRIP_KEEP_SEC after max(rally end, its last hit); a hit outside
+ * every rally groups with hits less than STRIP_GAP_SEC apart and clears STRIP_GAP_SEC after the last one.
+ * Returns null, or {items: [{...stroke, newest, top}], more}: the last `max` hits, `more` earlier ones not
+ * shown. `top` marks the rally's fastest hit (the first on a tie) when two or more hits have a speed.
  */
-export function activeSpeed(strokes, timeSec, windowSec = SPEED_SHOW_SEC) {
-  if (!Array.isArray(strokes) || !isNum(timeSec) || !(windowSec > 0)) return null;
-  let latest = null;
-  for (const s of strokes) {
-    if (!s || !isNum(s.time)) continue;
-    if (s.time <= timeSec && timeSec < s.time + windowSec && (!latest || s.time > latest.time)) latest = s;
+export function rallyStrip(strokes, rallies, timeSec, opts = {}) {
+  const keep = isNum(opts.keepSec) ? opts.keepSec : STRIP_KEEP_SEC;
+  const gap = isNum(opts.gapSec) ? opts.gapSec : STRIP_GAP_SEC;
+  const max = isNum(opts.max) && opts.max > 0 ? opts.max : STRIP_MAX;
+  if (!Array.isArray(strokes) || !isNum(timeSec)) return null;
+  const past = strokes.filter((s) => s && isNum(s.time) && s.time <= timeSec).sort((x, y) => x.time - y.time);
+  if (!past.length) return null;
+  const last = past[past.length - 1];
+  let group;
+  if (last.rallyId !== null && last.rallyId !== undefined) {
+    group = past.filter((s) => s.rallyId === last.rallyId);
+    const r = (Array.isArray(rallies) ? rallies : []).find((x) => x && x.id === last.rallyId);
+    const end = r && isNum(r.end) ? Math.max(r.end, last.time) : last.time;
+    if (timeSec >= end + keep) return null;
+  } else {
+    if (timeSec - last.time >= gap) return null;
+    let k = past.length - 1;
+    while (k > 0 && (past[k - 1].rallyId === null || past[k - 1].rallyId === undefined)
+      && past[k].time - past[k - 1].time < gap) k -= 1;
+    group = past.slice(k);
   }
-  return latest && isNum(latest.speedKmh) ? latest : null;
+  const fast = group.filter((s) => isNum(s.speedKmh));
+  let top = null;
+  if (fast.length >= 2) for (const s of fast) if (!top || s.speedKmh > top.speedKmh) top = s;
+  const shown = group.slice(-max);
+  return {
+    items: shown.map((s) => ({ ...s, newest: s === last, top: s === top })),
+    more: group.length - shown.length,
+  };
+}
+
+/** Seek-bar marks: the strokes that have a time and a speed, in time order. */
+export function speedMarks(strokes) {
+  if (!Array.isArray(strokes)) return [];
+  return strokes.filter((s) => s && isNum(s.time) && isNum(s.speedKmh)).sort((x, y) => x.time - y.time);
 }
 
 const round2 = (x) => Math.round(x * 100) / 100;
