@@ -40,12 +40,15 @@ import {
   techLabel, strokeName, techCode, metricLabel, clockText, num1, isNum, obj, SIDES, setsSide,
   TABS, resolveTab, strokeDistribution, trackNetNote, techniqueSummary, weaknessLines,
   matchParts, resolvePartQuery, poolDistribution, poolTechnique, poolRallyCounts, partTechIndex,
-  speedByFrame, activeSpeed, SPEED_SHOW_SEC,
+  speedByFrame, rallyStrip, speedMarks,
 } from './workspace_model.js';
+
+/** A seek-bar tick reaches full height at this speed. */
+const MARK_FULL_KMH = 300;
 
 export {
   RALLY_PAD_SEC, JOIN_FRAMES, STROKE_PAGE, summariseRallyPayload, buildWorkspaceModel, matchDate, matchDateApprox,
-  listScore, rallyInput, rallyCountText, capItems, readReduced, speedByFrame, activeSpeed, SPEED_SHOW_SEC,
+  listScore, rallyInput, rallyCountText, capItems, readReduced, speedByFrame, rallyStrip, speedMarks,
 };
 
 const LONG = { timeout: 60000 };
@@ -565,16 +568,33 @@ export function mount(container, ctx = {}) {
     return player.el;
   }
 
-  /** The player's speed label: the stroke whose speed window holds the video time (singles only). */
+  /** Speed in the player (singles only): the rally strip in the video and a tick per hit on the seek bar. */
   function paintSpeedOverlay() {
     if (!refs.player) return;
     const any = !state.dbl && state.model && state.model.strokes.some((x) => isNum(x.speedKmh));
+    const unit = t('ws.speed_unit', lang);
+    const typeOf = (st) => (st.uncertain ? '' : strokeName(st, lang));
     refs.player.setOverlay(any ? (sec) => {
-      const st = activeSpeed(state.model.strokes, sec);
-      if (!st) return null;
-      const name = st.uncertain ? '' : ' · ' + strokeName(st, lang).toUpperCase();
-      return { text: `${fmtNumber(st.speedKmh)} ${t('ws.speed_unit', lang)}${name}`, side: st.hitter };
+      const v = rallyStrip(state.model.strokes, state.model.rallies, sec);
+      if (!v) return null;
+      return {
+        more: v.more,
+        items: v.items.map((st) => ({
+          key: st.frame !== null ? st.frame : `t${st.time}`,
+          value: isNum(st.speedKmh) ? fmtNumber(st.speedKmh) : '–',
+          sub: st.newest && isNum(st.speedKmh) ? [unit, typeOf(st)].filter(Boolean).join(' · ') : typeOf(st),
+          tone: st.hitter,
+          newest: st.newest,
+          top: st.top,
+        })),
+      };
     } : null);
+    refs.player.setMarks(any ? speedMarks(state.model.strokes).map((st) => ({
+      time: st.time,
+      level: Math.min(1, st.speedKmh / MARK_FULL_KMH),
+      tone: st.hitter,
+      label: [`${fmtNumber(st.speedKmh)} ${unit}`, typeOf(st), clockText(st.time)].filter(Boolean).join(' · '),
+    })) : null);
   }
 
   function seekTo(sec, fromSelection = true) {

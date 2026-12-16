@@ -53,10 +53,13 @@ export function createPlayer(opts = {}) {
   stage.appendChild(sigEl);
   stage.appendChild(msg);
 
-  // Shot speed overlay: a label on the hitter's half, painted from a caller-given function of the time.
-  const speedEl = h('div', { class: 'mono ws-speed', hidden: true, 'aria-hidden': 'true' });
-  speedEl.hidden = true;
-  stage.appendChild(speedEl);
+  // Rally speed strip: one fixed corner of the stage, a chip per hit of the rally being played, painted from a
+  // caller-given function of the time -> {items: [{key, value, sub, tone, newest, top}], more} or null.
+  const strip = h('div', { class: 'ws-sp-strip still', hidden: true, 'aria-hidden': 'true' });
+  strip.hidden = true;
+  stage.appendChild(strip);
+  const chipEls = new Map();
+  let stripSig = '';
   let overlayFn = null;
   let speedOn = true;
   try { speedOn = store.get(PREF_KEYS.speedOverlay, '1') !== '0'; } catch (e) { /* storage unavailable: on */ }
@@ -69,27 +72,106 @@ export function createPlayer(opts = {}) {
       try { store.set(PREF_KEYS.speedOverlay, speedOn ? '1' : '0'); } catch (e) { /* this session only */ }
       setAttr(speedBtn, 'aria-pressed', speedOn ? 'true' : 'false');
       paintSpeed();
+      paintMarks();
     },
   }, t('ws.speed_unit', lang));
   speedBtn.hidden = true;
 
+  const NARROW_PX = 480;
+  const NARROW_MAX = 3;
+
+  function chipEl(it) {
+    let el = chipEls.get(it.key);
+    if (!el) {
+      el = h('div', { class: 'ws-sp-chip', 'data-key': String(it.key) }, [
+        h('span', { class: 'ws-sp-v' }, ''), h('span', { class: 'ws-sp-sub' }, ''),
+      ]);
+      chipEls.set(it.key, el);
+    }
+    setText(el.children[0], it.value);
+    setText(el.children[1], it.sub || '');
+    el.classList.toggle('upper', it.tone === 'upper');
+    el.classList.toggle('lower', it.tone !== 'upper');
+    el.classList.toggle('newest', !!it.newest);
+    el.classList.toggle('top', !!it.top);
+    return el;
+  }
+
   function paintSpeed() {
     const cur = isNum(video.currentTime) ? video.currentTime : 0;
     const v = overlayFn && speedOn ? overlayFn(cur) : null;
-    if (!v || !v.text) {
-      speedEl.hidden = true;
+    // Chips appear without motion while paused or scrubbing; entry motion is for live play only.
+    strip.classList.toggle('still', !!(video.paused || video.seeking));
+    if (!v || !Array.isArray(v.items) || !v.items.length) {
+      strip.hidden = true;
       return;
     }
-    setText(speedEl, v.text);
-    speedEl.classList.toggle('upper', v.side === 'upper');
-    speedEl.classList.toggle('lower', v.side !== 'upper');
-    speedEl.hidden = false;
+    let items = v.items;
+    let more = isNum(v.more) ? v.more : 0;
+    if (stage.clientWidth && stage.clientWidth < NARROW_PX && items.length > NARROW_MAX) {
+      more += items.length - NARROW_MAX;
+      items = items.slice(-NARROW_MAX);
+    }
+    const sig = `${more}|` + items.map((it) => `${it.key}:${it.value}:${it.sub}:${it.tone}:${it.newest ? 1 : 0}${it.top ? 1 : 0}`).join(',');
+    strip.hidden = false;
+    if (sig === stripSig) return;
+    stripSig = sig;
+    const keep = new Set(items.map((it) => it.key));
+    for (const k of [...chipEls.keys()]) if (!keep.has(k)) chipEls.delete(k);
+    const kids = items.map(chipEl);
+    if (more > 0) kids.unshift(h('div', { class: 'ws-sp-more mono' }, `+${more}`));
+    // Re-appending an element already in the strip moves it without re-running its entry transition.
+    for (const c of [...strip.children]) if (!kids.includes(c)) strip.removeChild(c);
+    for (const k of kids) strip.appendChild(k);
   }
 
   function setOverlay(fn) {
     overlayFn = typeof fn === 'function' ? fn : null;
     speedBtn.hidden = !overlayFn;
+    stripSig = '';
     paintSpeed();
+  }
+
+  // Seek-bar marks: a tick per hit with a speed, height by speed, colour by player; hover shows the label.
+  const marksEl = h('div', { class: 'ws-marks', role: 'group', hidden: true, 'aria-label': t('ws.speed_marks', lang) });
+  marksEl.hidden = true;
+  const tip = h('div', { class: 'ws-mark-tip mono', hidden: true, 'aria-hidden': 'true' });
+  tip.hidden = true;
+  let marks = [];
+
+  function paintMarks() {
+    const dur = isNum(video.duration) && video.duration > 0 ? video.duration : null;
+    while (marksEl.firstChild) marksEl.removeChild(marksEl.firstChild);
+    tip.hidden = true;
+    marksEl.appendChild(tip);
+    if (!dur || !marks.length || !speedOn) {
+      marksEl.hidden = true;
+      return;
+    }
+    for (const m of marks) {
+      if (!isNum(m.time) || m.time < 0 || m.time > dur) continue;
+      const lvl = isNum(m.level) ? Math.min(1, Math.max(0, m.level)) : 0;
+      const tick = h('button', {
+        type: 'button', tabindex: '-1', class: 'ws-mark ' + (m.tone === 'upper' ? 'upper' : 'lower'),
+        'aria-label': m.label || '',
+        onclick: () => seekTo(m.time, true),
+      });
+      tick.style.left = `${+((m.time / dur) * 100).toFixed(3)}%`;
+      tick.style.height = `${(4 + 10 * lvl).toFixed(1)}px`;
+      const show = () => { setText(tip, m.label || ''); tip.style.left = tick.style.left; tip.hidden = false; };
+      const hide = () => { tip.hidden = true; };
+      tick.addEventListener('pointerenter', show);
+      tick.addEventListener('focus', show);
+      tick.addEventListener('pointerleave', hide);
+      tick.addEventListener('blur', hide);
+      marksEl.appendChild(tick);
+    }
+    marksEl.hidden = false;
+  }
+
+  function setMarks(list) {
+    marks = Array.isArray(list) ? list : [];
+    paintMarks();
   }
 
   const playBtn = h('button', { type: 'button', class: 'ws-play', 'aria-label': t('ws.play', lang), onclick: () => togglePlay() }, '▶');
@@ -207,7 +289,7 @@ export function createPlayer(opts = {}) {
     h('button', { type: 'button', class: 'ws-ibtn', 'aria-label': labels.next || t('ws.next_rally', lang), onclick: () => { if (onNext) onNext(); } }, '⏭'),
     opts.extra || null,
     time,
-    seek,
+    h('div', { class: 'ws-seek-wrap' }, [marksEl, seek]),
     vol,
     speedBtn,
     theaterBtn,
@@ -259,6 +341,11 @@ export function createPlayer(opts = {}) {
   video.addEventListener('timeupdate', paintTime);
   video.addEventListener('timeupdate', paintSpeed);
   video.addEventListener('seeked', paintSpeed);
+  video.addEventListener('seeking', paintSpeed);
+  video.addEventListener('play', paintSpeed);
+  video.addEventListener('pause', paintSpeed);
+  video.addEventListener('durationchange', paintMarks);
+  video.addEventListener('loadedmetadata', paintMarks);
   // Frame-accurate repaint while playing, where the browser has it.
   if (typeof video.requestVideoFrameCallback === 'function') {
     const onFrame = () => { if (destroyed) return; paintSpeed(); video.requestVideoFrameCallback(onFrame); };
@@ -339,6 +426,7 @@ export function createPlayer(opts = {}) {
     setMuted,
     setVolume,
     setOverlay,
+    setMarks,
     get playersVideo() { return playersVideo; },
     destroy,
   };
